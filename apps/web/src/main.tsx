@@ -84,7 +84,7 @@ function Workspace({ session }: { session: Session }) {
   return (
     <main id="main-content" className="workspace shell" tabIndex={-1}>
       <div className="workspace-heading">
-        <h1>{candidate ? 'Candidate workspace' : 'Operator workspace'}</h1>
+        <h1>{candidate ? 'Candidate services' : 'Examination administration'}</h1>
         <form className="exam-picker" aria-label="Open an exam" onSubmit={openExam}>
           <label className="field">
             Exam ID

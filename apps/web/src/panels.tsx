@@ -143,7 +143,6 @@ function ApplicationForm({
               {label} choice
               <input
                 name={'district-' + (index + 1)}
-                defaultValue={'d' + (index + 1)}
                 pattern={String.raw`[a-zA-Z0-9_.\-]+`}
                 maxLength={128}
                 required
