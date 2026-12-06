@@ -25,7 +25,8 @@ export async function run(number:number, seed:string) {
     candidateId:`s${sha256(Buffer.from(seed)).slice(0,8)}-${i}`,shift:number===10 ? 1+Math.floor(i/2) : i+1,
     dob:`2000-01-0${i+1}`
   }));
-  await admin('/attendance','PUT',{candidates:roster});
+  await admin('/attendance','PUT',{candidates:roster},409);
+  await admin('/attendance','PUT',{candidates:roster,source:'external'});
   const answers = ['A','-','A','B','A','C'];
   const sheets = roster.map((r,i) => ({candidateId:r.candidateId,answers:answers[i]!.repeat(150)}));
   const upload = (hub:string,stopAfterBytes?:number) => call('hub',hub,scanner,'/batches','POST',{examId:exam,sheets,stopAfterBytes});

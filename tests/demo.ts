@@ -42,7 +42,13 @@ if(!(await progress()).publication) {
   }
   await wait(async()=>(await request(exams+examPath+'/allocation',operator)).assignments.length===size)
   const {assignments} = await request(exams+examPath+'/allocation',operator)
-  await request(results+examPath+'/attendance',operator,'PUT',{candidates:assignments.map((a:{candidateId:string,seat:{shift:number}})=>({candidateId:a.candidateId,shift:a.seat.shift,dob}))})
+  const manifest = {candidates:assignments.map((a:{candidateId:string,seat:{shift:number}})=>({candidateId:a.candidateId,shift:a.seat.shift,dob}))}
+  await wait(async()=>{
+    const reply=await fetch(results+examPath+'/attendance',{method:'PUT',headers:{authorization:'Bearer '+operator,'content-type':'application/json'},body:JSON.stringify(manifest)})
+    if(reply.status===409) return false
+    if(!reply.ok) throw new Error('Attendance failed: '+await reply.text())
+    return true
+  })
   for(let i=0;i<size;i+=100){
     const sheets = candidates.slice(i,i+100).map((candidateId,j)=>({candidateId,answers:'A'.repeat(80+(i+j)%71).padEnd(150,'B')}))
     await request(scanner+'/batches',demoToken('hub','hub'),'POST',{examId,sheets})

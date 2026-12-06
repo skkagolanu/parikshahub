@@ -7,6 +7,8 @@ x-env: &env
   S3_ACCESS_KEY: localoperator
   S3_SECRET_KEY: local-storage-only
   DEMO_PASSWORD: exam-demo
+  OPERATOR_PASSWORD: board-demo
+  HUB_PASSWORD: hub-demo
   APPLICATIONS_URL: http://applications:4101
   EXAMINATIONS_URL: http://examinations:4102
   RESULTS_URL: http://results:4103
@@ -14,9 +16,9 @@ x-env: &env
   SCANNING_URL: http://scanning:4202
   PUBLIC_EXAMS_URL: http://localhost:4102
   ENABLE_FAULTS: "1"
-  QUEUE_BINDINGS: '{"exam.allocation":["application.eligible","allocation.requested"],"exam.cards":["seat.allocated"],"result-eligibility":["seat.allocated"],"result-ingestion":["scan.submitted"],"result-scoring":["key.submitted","scans.accepted","attendance.frozen"]}'
+  QUEUE_BINDINGS: '{"exam.allocation":["application.eligible","allocation.requested","allocation.replay.requested"],"exam.cards":["seat.allocated"],"result-timeline":["publication.scheduled","scores.ready"],"result-eligibility":["seat.allocated","allocation.completed"],"result-ingestion":["scan.submitted"],"result-scoring":["key.submitted","scans.accepted","attendance.frozen"]}'
 x-app: &app
-  build: .
+  pull_policy: never
   image: parikshahub-local:1
   init: true
   volumes: [keys:/keys:ro]
@@ -45,7 +47,7 @@ services:
   cache:
     image: public.ecr.aws/docker/library/redis:8-alpine@sha256:87c61606a75b9881ae72965b6c1e3a6d676294877cad108035812c34b06b7434
   storage:
-    image: ghcr.io/rustfs/rustfs:latest
+    image: ghcr.io/rustfs/rustfs@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
     environment: {RUSTFS_ACCESS_KEY: localoperator, RUSTFS_SECRET_KEY: local-storage-only}
     volumes: [storage:/data]
   bucket:
@@ -173,7 +175,9 @@ services:
     <<: *app
     profiles: [tools]
     command: [pnpm, test]
-    environment: *env
+    environment:
+      <<: *env
+      LIVE_TESTS: "1"
 volumes:
   keys:
   postgres:

@@ -39,13 +39,27 @@ async function initialiseRoutes(app: Express) {
   cache.on('error', () => {});
   void cache.connect().catch(() => {});
   const operator = requireRole('operator');
+  app.get('/exams/:examId/timeline',operator,async (req,res) => {
+    const events = await db.query('SELECT kind,body,correlation_id AS "correlationId",recorded_at AS "recordedAt" FROM result_timeline WHERE exam=$1 ORDER BY recorded_at,id',[examName.parse(req.params.examId)]);
+    res.json(events.rows);
+  });
   const hub = requireRole('hub');
   app.put('/exams/:examId/attendance',operator,async (req,res) => {
     const exam = examName.parse(req.params.examId);
-    const people = z.array(seat).min(1).max(10000).parse(req.body.candidates);
+    const {candidates:people,source} = z.object({
+      candidates:z.array(seat).min(1).max(10000),
+      source:z.enum(['allocation','external']).default('allocation')
+    }).parse(req.body);
     if (new Set(people.map(s => s.candidateId)).size !== people.length) throw new HttpError(422,'Duplicate roster entries');
     await tx(async c => {
       await openExam(c,exam);
+      if (source === 'allocation') {
+        const projected = (await c.query(`SELECT expected_count,
+          (SELECT count(*)::int FROM attendance WHERE exam=$1) AS received
+          FROM allocated_rosters WHERE exam=$1`,[exam])).rows[0];
+        if (!projected || projected.expected_count!==people.length || projected.received!==people.length)
+          throw new HttpError(409,'Waiting for the complete allocation roster');
+      }
       for (const person of people) await recordSeat(c,exam,person);
       const actual = await c.query('SELECT count(*)::int AS n FROM attendance WHERE exam=$1',[exam]);
       if (actual.rows[0].n !== people.length) throw new HttpError(409,'Manifest differs from allocated roster');
@@ -104,7 +118,14 @@ async function initialiseRoutes(app: Express) {
     const state = await tx(async c => {
       const upload = (await c.query('SELECT * FROM scan_uploads WHERE id=$1 AND hub=$2 FOR UPDATE',[id,actor(req).id])).rows[0];
       if (!upload) throw new HttpError(404,'Upload not found');
+      if (upload.state === 'queued') {
+        await emit(c,'scan.submitted',{examId:upload.exam,uploadId:id},trace(req));
+        return upload.state;
+      }
       if (upload.state !== 'open') return upload.state;
+      await openExam(c,upload.exam);
+      if (!(await c.query('SELECT 1 FROM exam_rosters WHERE exam=$1',[upload.exam])).rowCount)
+        throw new HttpError(409,'Freeze attendance before submitting the batch');
       if (upload.received !== upload.size) throw new HttpError(409,'Missing chunks');
       await c.query("UPDATE scan_uploads SET state='queued' WHERE id=$1",[id]);
       await emit(c,'scan.submitted',{examId:upload.exam,uploadId:id},trace(req));
@@ -164,16 +185,16 @@ async function initialiseRoutes(app: Express) {
     const body = z.object({version:z.number().int().positive(),at:z.iso.datetime({offset:true}),expectedCount:z.number().int().positive()}).parse(req.body);
     await tx(async c => {
       await lockExam(c,exam);
-      const old = (await c.query('SELECT * FROM publications WHERE exam=$1',[exam])).rows[0];
+      const old = (await c.query('SELECT publications.*,expected_count FROM publications JOIN exam_rosters USING(exam) WHERE exam=$1',[exam])).rows[0];
       if (old) {
-        if (old.version===body.version && old.at.getTime()===Date.parse(body.at)) return;
+        if (old.version===body.version && old.at.getTime()===Date.parse(body.at) && old.expected_count===body.expectedCount) return;
         throw new HttpError(409,'Publication is immutable');
       }
       const snapshot = (await c.query(`SELECT expected_count FROM exam_rosters JOIN exam_keys USING(exam)
         WHERE exam=$1 AND version=$2 AND scored AND is_final AND expected_count=$3
         AND expected_count=(SELECT count(*) FROM scored_marks WHERE exam=$1 AND version=$2)
         AND NOT EXISTS(SELECT 1 FROM scan_conflicts WHERE exam=$1)
-        AND NOT EXISTS(SELECT 1 FROM scan_uploads WHERE exam=$1 AND state IN ('queued','open'))`,[exam,body.version,body.expectedCount])).rows[0];
+        AND NOT EXISTS(SELECT 1 FROM scan_uploads WHERE exam=$1 AND state='queued')`,[exam,body.version,body.expectedCount])).rows[0];
       if (!snapshot) throw new HttpError(409,'Final snapshot incomplete or scans outstanding');
       await c.query('INSERT INTO publications VALUES($1,$2,$3)',[exam,body.version,body.at]);
       await emit(c,'publication.scheduled',{examId:exam,version:body.version,at:body.at},trace(req));
@@ -216,11 +237,20 @@ switch (process.env.ROLE ?? 'api') {
     });
     break;
   case 'api':
-    await consume('result-eligibility',['seat.allocated'],async (c,event) => {
-      const person = seat.parse(event.payload);
+    await migrate('CREATE TABLE IF NOT EXISTS result_timeline(id uuid PRIMARY KEY,exam text NOT NULL,kind text NOT NULL,body jsonb NOT NULL,correlation_id text NOT NULL,recorded_at timestamptz NOT NULL DEFAULT now())');
+    await consume('result-timeline',['scores.ready','publication.scheduled'],async (c,event) => {
+      await c.query('INSERT INTO result_timeline(id,exam,kind,body,correlation_id) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING',[event.id,event.payload.examId,event.type,event.payload,event.correlationId]);
+    });
+    await migrate('CREATE TABLE IF NOT EXISTS allocated_rosters(exam text PRIMARY KEY,expected_count int NOT NULL CHECK(expected_count > 0))');
+    await consume('result-eligibility',['seat.allocated','allocation.completed'],async (c,event) => {
       const exam = examName.parse(event.payload.examId);
       await lockExam(c,exam);
-      await recordSeat(c,exam,person);
+      if (event.type === 'allocation.completed') {
+        const count = z.number().int().positive().parse(event.payload.count);
+        await c.query('INSERT INTO allocated_rosters VALUES($1,$2) ON CONFLICT DO NOTHING',[exam,count]);
+        return;
+      }
+      await recordSeat(c,exam,seat.parse(event.payload));
     });
     await serve(initialiseRoutes);
     break;

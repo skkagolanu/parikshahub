@@ -107,7 +107,7 @@ export function examinationRoutes(app: Express) {
     app.post('/exams/:examId/faults/card-crash', operator, async (req,res) => {
       const {afterReady} = z.object({afterReady:z.number().int().nonnegative().default(0)}).parse(req.body ?? {})
       await db.query('INSERT INTO card_crash_faults (exam_id,after_ready) VALUES ($1,$2) ON CONFLICT DO NOTHING',[exam(req),afterReady])
-      res.sendStatus(202)
+      res.status(202).json({armed:true})
     })
     app.get('/exams/:examId/faults/card-crash', operator, async (req,res) => {
       const {rows} = await db.query('SELECT armed,candidate_id AS "candidateId",worker,fired_at AS "firedAt" FROM card_crash_faults WHERE exam_id=$1',[exam(req)])

@@ -1,0 +1,11 @@
+# Code index
+
+| Change | Code and callers | Durable state, events and checks |
+| --- | --- | --- |
+| Fee amount, waiver or gateway precedence | [Applications routes](../services/applications/main.ts) call [observe and announceEligibility](../services/applications/payment.service.ts). [Gateway contract](../packages/payment.contract.ts) signs and validates simulator evidence. | `fee_intents`, `payment_evidence`, `application.eligible`. [Scenario 1](../services/applications/scenario.ts) and [gateway restart](../simulators/payment/restart.test.ts). |
+| District priority or seating access | [allocate](../services/examinations/allocation.ts) is called by [runAllocation](../services/examinations/jobs.ts). | `seat_inventory`, `allocations`, `assignments`, `seat.allocated`. [Allocation properties](../services/examinations/allocation.test.ts) and [scenario 2](../services/examinations/scenario.ts). |
+| Admit-card rendering and recovery | [buildCard](../services/examinations/cards.ts) consumes a seat allocation and reads the accepted portrait. | `assignments.object_key`, `admit-cards/`. [Scenario 4](../services/examinations/scenario.ts). |
+| Upload offsets or deduplication | [Results upload routes](../services/results/main.ts) accept chunks. [ingest](../services/results/ingestion.ts) validates and records the sheets. | `scan_uploads`, `scan_chunks`, `scanned_sheets`, `scan_conflicts`, `scan.submitted`, `scans.accepted`. [Scenario 7](../services/results/scenario.ts). |
+| Marks, normalisation or merit | [score, distribution and rank](../services/results/scoring.ts) run inside [scorePending](../services/results/result-run.ts). | `exam_keys`, `scored_marks`, `scores.ready`. [Scoring tests](../services/results/scoring.test.ts) and [scenario 10](../services/results/scenario.ts). |
+| Publication and access | [Results routes](../services/results/main.ts) record the scheduled pointer and verify it at lookup. | `exam_rosters`, `publications`, `result_clocks`, `publication.scheduled`. [Scenario 10](../services/results/scenario.ts) and [lookup test](../tests/load.ts). |
+| Queue retries and delivery | [emit, relay and consume](../packages/runtime.ts) provide the common transaction and broker behavior. | `runtime_outbox`, `runtime_inbox`, dead-letter queues. [Events](events.md) and [integration suite](../tests/live.test.ts). |

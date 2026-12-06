@@ -35,7 +35,8 @@ function requirement(accessible: boolean, scribe: boolean): number {
 
 export function allocate(applicants: Applicant[], seats: Seat[]) {
   const candidates = [...applicants].sort((a, b) =>
-    Date.parse(a.appliedAt) - Date.parse(b.appliedAt) || compareText(a.candidateId, b.candidateId))
+    Date.parse(a.appliedAt) - Date.parse(b.appliedAt) ||
+    compareText(a.appliedAt, b.appliedAt) || compareText(a.candidateId, b.candidateId))
   const sortedSeats = [...seats].sort((a, b) =>
     compareText(a.centre, b.centre) || a.shift - b.shift || a.number - b.number)
   const byDistrict = new Map<string, Seat[][]>()

@@ -40,4 +40,5 @@ export async function runAllocation(c: PoolClient, examId: string, correlationId
     await emit(c,'seat.allocated',{examId,candidateId,shift:seat.shift,dob:roster.get(candidateId)!.dob,centre:seat.centre,number:seat.number},correlationId)
   }
   await c.query("UPDATE allocations SET state='allocated',digest=$2 WHERE exam_id=$1", [examId,result.digest])
+  await emit(c,'allocation.completed',{examId,count:result.assignments.length},correlationId)
 }

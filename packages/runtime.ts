@@ -169,6 +169,7 @@ export async function serve(register: (app: Express) => void) {
   app.use((req, res, next) => {
     const header = req.get('x-correlation-id')
     const id = header && Buffer.byteLength(header) <= 255 ? header : randomUUID()
+    req.headers['x-correlation-id'] = id
     res.set('x-correlation-id', id)
     correlation.run(id, next)
   })
@@ -179,7 +180,9 @@ export async function serve(register: (app: Express) => void) {
     const { role, id, password } = req.body ?? {}
     const accountRole = role ?? [...demoAccounts].find(([, accountId]) => accountId === id)?.[0]
     const accountId = demoAccounts.get(accountRole)
-    const expected = process.env.DEMO_PASSWORD
+    const expected = accountRole === 'candidate' ? process.env.DEMO_PASSWORD :
+      accountRole === 'operator' ? process.env.OPERATOR_PASSWORD :
+      accountRole === 'hub' ? process.env.HUB_PASSWORD : undefined
     if (!accountId || (id !== undefined && id !== accountId) ||
         typeof password !== 'string' || !expected ||
         !sameBytes(Buffer.from(password), Buffer.from(expected))) {
@@ -308,7 +311,7 @@ async function relay() {
             broker ??= await openBroker(async channel => {
               for (const [queue, types] of queueBindings()) await bindQueue(channel, queue, types)
             })
-            await publish(broker, eventExchange, event.type, Buffer.from(JSON.stringify(envelope)), {
+            await publish(broker, eventExchange, event.type, Buffer.from(JSON.stringify({version:1,...envelope})), {
               contentType: 'application/json',
               messageId: event.id,
               correlationId: event.correlationId,
@@ -339,7 +342,7 @@ async function relay() {
 
 function decodeEvent(message: ConsumeMessage): Event {
   const event = JSON.parse(message.content.toString('utf8'))
-  if (typeof event?.id !== 'string' || !event.id || typeof event.type !== 'string' ||
+  if ((event?.version ?? 1) !== 1 || typeof event?.id !== 'string' || !event.id || typeof event.type !== 'string' ||
       typeof event.correlationId !== 'string' || !Object.hasOwn(event, 'payload')) {
     throw new Error('Invalid event envelope')
   }
