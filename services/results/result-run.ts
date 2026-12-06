@@ -5,7 +5,8 @@ import { rank, type Sheet, type AnswerKey } from './scoring.ts';
 
 export async function scorePending(c: PoolClient, exam: string, correlation: string) {
   await lockExam(c,exam);
-  const keys = await c.query('SELECT * FROM exam_keys WHERE exam=$1 AND NOT scored ORDER BY version',[exam]);
+  const keys = await c.query(`SELECT k.*,p.algorithm,p.zero_variance,p.decimal_places FROM exam_keys k
+    JOIN normalisation_policies p ON p.id=k.policy_id WHERE k.exam=$1 AND NOT k.scored ORDER BY k.version`,[exam]);
   if (!keys.rowCount) return;
   const roster = (await c.query('SELECT expected_count FROM exam_rosters WHERE exam=$1',[exam])).rows[0];
   if (!roster || (await c.query('SELECT 1 FROM scan_conflicts WHERE exam=$1 LIMIT 1',[exam])).rowCount) return;
@@ -16,7 +17,13 @@ export async function scorePending(c: PoolClient, exam: string, correlation: str
     const previous = (await c.query(`SELECT k.paper,m.candidate,m.detail FROM exam_keys k
       JOIN scored_marks m USING(exam,version) WHERE k.exam=$1 AND k.version=$2`,[exam,key.version-1])).rows;
     const prior = new Map(previous.map(r => [r.candidate,r]));
-    const marks = rank(sheets,key.paper as AnswerKey).map(row => {
+    const ranked = rank(sheets,key.paper as AnswerKey,{
+      algorithm:key.algorithm,zeroVariance:key.zero_variance,decimalPlaces:key.decimal_places
+    });
+    const shiftStats = Object.fromEntries(ranked.map(row => [row.shift,row.shiftStats]));
+    await c.query(`INSERT INTO normalisation_runs(exam,version,policy_id,cohort_size,overall_stats,shift_stats)
+      VALUES($1,$2,$3,$4,$5,$6)`,[exam,key.version,key.policy_id,ranked.length,ranked[0].overallStats,shiftStats]);
+    const marks = ranked.map(row => {
       const last = prior.get(row.candidateId);
       const changes = [];
       if (last) {
@@ -32,7 +39,7 @@ export async function scorePending(c: PoolClient, exam: string, correlation: str
       return {
         ...row, version:key.version, reason:key.reason, changes,
         previous:last ? {raw:last.detail.raw,normalised:last.detail.normalised,rank:last.detail.rank} : null,
-        normalisationVersion:`population-zscore-v1/key-${key.version}`
+        normalisationVersion:`${key.policy_id}/key-${key.version}`
       };
     });
     await c.query(`INSERT INTO scored_marks SELECT $1,$2,value->>'candidateId',value

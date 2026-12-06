@@ -1,4 +1,8 @@
 export const examinationSchema = `
+CREATE TABLE IF NOT EXISTS closed_admissions (
+  exam_id text PRIMARY KEY,
+  eligible_count integer NOT NULL CHECK (eligible_count >= 0)
+);
 CREATE TABLE IF NOT EXISTS eligible_applicants (
   exam_id text NOT NULL,
   candidate_id text NOT NULL,

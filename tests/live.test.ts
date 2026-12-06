@@ -44,3 +44,19 @@ live('invalid candidate portrait is rejected before admission',async()=>{
   expect((await send(pixels)).status).toBe(422)
   expect((await fetch(endpoint+'/'+application.examId,{headers})).status).toBe(404)
 })
+
+live('closed admissions reject a first debit and a new application',async()=>{
+  const examId=randomUUID()
+  const apps=process.env.APPLICATIONS_URL!
+  const request=(path:string,token:string,body:unknown)=>fetch(apps+path,{
+    method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify(body)
+  })
+  const form={examId,dob:'2000-01-01',preferences:['Central','North','South']}
+  const candidate=demoToken('candidate','before-close')
+  expect((await request('/applications',candidate,form)).status).toBe(201)
+  const closed=await request('/exams/'+examId+'/admissions/close',demoToken('operator','operator'),{})
+  expect(closed.status).toBe(200)
+  expect((await closed.json()).eligibleCount).toBe(0)
+  expect((await request('/applications/'+examId+'/pay',candidate,{})).status).toBe(409)
+  expect((await request('/applications',demoToken('candidate','after-close'),form)).status).toBe(409)
+})

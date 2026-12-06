@@ -2,6 +2,8 @@
 
 A local examination platform for applications, fees, seat allocation, admit cards, scanning and versioned results.
 
+[Walkthrough on Google Drive](https://drive.google.com/file/d/1F1fwVqjjUjWmwvazpFT3etsdf_ArpWHJ/view) · [Public MP4 download](https://github.com/skkagolanu/parikshahub/releases/download/assessment-mvp/ParikshaHub-reviewer-walkthrough.mp4)
+
 ## Run
 
 Install Docker Engine with Compose and Buildx, then run from a fresh clone.

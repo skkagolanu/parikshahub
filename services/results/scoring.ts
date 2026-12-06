@@ -25,7 +25,12 @@ export function distribution(marks: number[]) {
   return { mean, deviation };
 }
 
-export function rank(sheets: Sheet[], key: AnswerKey) {
+export type NormalisationPolicy = {algorithm: string; zeroVariance: string; decimalPlaces: number};
+
+export function rank(sheets: Sheet[], key: AnswerKey, policy: NormalisationPolicy) {
+  if (policy.algorithm !== 'population-zscore' || policy.zeroVariance !== 'overall-mean') {
+    throw new RangeError('Unsupported normalisation policy');
+  }
   const scored = sheets.map(sheet => score(sheet, key));
   const overall = distribution(scored.map(s => s.raw));
   const byShift = shifts.map(shift => distribution(scored.filter(s => s.shift === shift).map(s => s.raw)));
@@ -33,7 +38,7 @@ export function rank(sheets: Sheet[], key: AnswerKey) {
     const shift = byShift[sheet.shift - 1]!;
     const value = shift.deviation === 0 ? overall.mean :
       (sheet.raw - shift.mean) / shift.deviation * overall.deviation + overall.mean;
-    return { ...sheet, normalised: Number(value.toFixed(2)), shiftStats: shift, overallStats: overall };
+    return { ...sheet, normalised: Number(value.toFixed(policy.decimalPlaces)), shiftStats: shift, overallStats: overall };
   });
   rows.sort((a, b) => b.normalised - a.normalised || a.wrong - b.wrong ||
     a.dob.localeCompare(b.dob) || (a.candidateId < b.candidateId ? -1 : a.candidateId > b.candidateId ? 1 : 0));

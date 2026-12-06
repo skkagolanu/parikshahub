@@ -10,9 +10,12 @@ switch (process.env.ROLE ?? 'api') {
     await serve(examinationRoutes)
     break
   case 'allocation':
-    await consume('exam.allocation',['application.eligible','allocation.requested','allocation.replay.requested'], async (c,event) => {
+    await consume('exam.allocation',['application.eligible','admissions.closed','allocation.requested','allocation.replay.requested'], async (c,event) => {
       if (event.type === 'application.eligible') await recordApplicant(c,event.payload)
-      else await runAllocation(c,event.payload.examId,event.correlationId,event.type === 'allocation.replay.requested')
+      else if (event.type === 'admissions.closed') {
+        await c.query('INSERT INTO closed_admissions (exam_id,eligible_count) VALUES ($1,$2) ON CONFLICT DO NOTHING',
+          [event.payload.examId,event.payload.eligibleCount])
+      } else await runAllocation(c,event.payload.examId,event.correlationId,event.type === 'allocation.replay.requested')
     })
     break
   case 'cards':

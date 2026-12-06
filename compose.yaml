@@ -16,7 +16,7 @@ x-env: &env
   SCANNING_URL: http://scanning:4202
   PUBLIC_EXAMS_URL: http://localhost:4102
   ENABLE_FAULTS: "1"
-  QUEUE_BINDINGS: '{"exam.allocation":["application.eligible","allocation.requested","allocation.replay.requested"],"exam.cards":["seat.allocated"],"result-timeline":["publication.scheduled","scores.ready"],"result-eligibility":["seat.allocated","allocation.completed"],"result-ingestion":["scan.submitted"],"result-scoring":["key.submitted","scans.accepted","attendance.frozen"]}'
+  QUEUE_BINDINGS: '{"exam.allocation":["application.eligible","admissions.closed","allocation.requested","allocation.replay.requested"],"exam.cards":["seat.allocated"],"result-timeline":["publication.scheduled","scores.ready"],"result-eligibility":["seat.allocated","allocation.completed"],"result-ingestion":["scan.submitted"],"result-scoring":["key.submitted","scans.accepted","attendance.frozen"]}'
 x-app: &app
   pull_policy: never
   image: parikshahub-local:1

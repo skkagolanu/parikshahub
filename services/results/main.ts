@@ -4,7 +4,7 @@ import { createClient } from 'redis';
 import type { Express, Request } from 'express';
 import type { PoolClient } from 'pg';
 import { actor, consume, db, emit, HttpError, migrate, putObject, requireRole, serve, tx } from '../../packages/runtime.ts';
-import { schema } from './schema.ts';
+import { normalisationMigration, schema } from './schema.ts';
 import { chunkKey, ingest, lockExam } from './ingestion.ts';
 import { scorePending } from './result-run.ts';
 import { sha256 } from './sheet-image.ts';
@@ -225,6 +225,7 @@ async function initialiseRoutes(app: Express) {
 }
 
 await migrate(schema);
+await migrate(normalisationMigration);
 switch (process.env.ROLE ?? 'api') {
   case 'ingestion':
     await consume('result-ingestion',['scan.submitted'],async (c,event) => {

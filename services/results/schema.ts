@@ -37,3 +37,36 @@ CREATE TABLE IF NOT EXISTS publications (
 );
 CREATE TABLE IF NOT EXISTS result_clocks (exam text PRIMARY KEY, at timestamptz NOT NULL);
 `;
+
+export const normalisationMigration = `
+CREATE TABLE normalisation_policies (
+ id text PRIMARY KEY, algorithm text NOT NULL CHECK (algorithm='population-zscore'),
+ zero_variance text NOT NULL CHECK (zero_variance='overall-mean'),
+ decimal_places integer NOT NULL CHECK (decimal_places BETWEEN 0 AND 6)
+);
+INSERT INTO normalisation_policies VALUES ('population-zscore-v1','population-zscore','overall-mean',2);
+ALTER TABLE exam_keys ADD COLUMN policy_id text NOT NULL DEFAULT 'population-zscore-v1'
+ REFERENCES normalisation_policies;
+ALTER TABLE exam_keys ADD UNIQUE (exam,version,policy_id);
+
+CREATE TABLE normalisation_runs (
+ exam text NOT NULL, version integer NOT NULL, policy_id text NOT NULL, cohort_size integer NOT NULL CHECK(cohort_size>0),
+ overall_stats jsonb NOT NULL, shift_stats jsonb NOT NULL,
+ PRIMARY KEY(exam,version),
+ FOREIGN KEY(exam,version,policy_id) REFERENCES exam_keys(exam,version,policy_id)
+);
+INSERT INTO normalisation_runs
+ SELECT m.exam,m.version,k.policy_id,count(*)::int,(array_agg(m.detail->'overallStats'))[1],
+ jsonb_object_agg(m.detail->>'shift',m.detail->'shiftStats')
+ FROM scored_marks m JOIN exam_keys k USING(exam,version)
+ GROUP BY m.exam,m.version,k.policy_id;
+ALTER TABLE scored_marks ADD FOREIGN KEY(exam,version) REFERENCES normalisation_runs;
+
+CREATE FUNCTION preserve_normalisation() RETURNS trigger LANGUAGE plpgsql AS $$
+ BEGIN RAISE EXCEPTION 'Normalisation records are immutable'; END;
+$$;
+CREATE TRIGGER immutable_normalisation_policy BEFORE UPDATE OR DELETE ON normalisation_policies
+ FOR EACH ROW EXECUTE FUNCTION preserve_normalisation();
+CREATE TRIGGER immutable_normalisation_run BEFORE UPDATE OR DELETE ON normalisation_runs
+ FOR EACH ROW EXECUTE FUNCTION preserve_normalisation();
+`;

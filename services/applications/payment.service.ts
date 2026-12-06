@@ -1,5 +1,6 @@
 import type { PoolClient } from 'pg'
 import { emit, HttpError, tx } from '../../packages/runtime.ts'
+import { admissionState } from './admissions.ts'
 import type { Observation } from '../../packages/payment.contract.ts'
 
 export async function announceEligibility(
@@ -50,6 +51,7 @@ export async function observe(
       return
     }
     if (intent.state === 'pending' && report.status === 'paid') {
+      if (await admissionState(client,intent.exam_id) === 'closed') throw new HttpError(409,'Admissions already closed')
       await client.query("UPDATE fee_intents SET state='paid',charge_id=$2 WHERE id=$1", [
         report.intentId,
         report.chargeId,

@@ -40,6 +40,7 @@ integers from 1 to 3.
 | Routing key | Producer and trigger | Payload | Queue and handler |
 | --- | --- | --- | --- |
 | `application.eligible` | Applications, when an application is created with a waiver or the first accepted paid observation transitions a pending fee intent to paid | `examId`, `candidateId`, `appliedAt`, `preferences` (three district strings), `accessible` and `scribe` (booleans), `dob`, `photoKey` (object-store key) | `exam.allocation` records the eligible applicant. An existing applicant is tolerated. New eligibility after the allocation snapshot freezes raises a handler error. |
+| `admissions.closed` | Applications commits the final roster count | `examId`, `eligibleCount` | `exam.allocation` records the count. Allocation requires the matching eligibility projection. |
 | `allocation.requested` | Examinations API, when the initial request freezes the roster and seat inventory | `examId` | `exam.allocation` runs allocation on the frozen snapshot. It records a shortage or writes assignments and emits one `seat.allocated` per assignment. |
 | `allocation.replay.requested` | Examinations API, when a repeat request supplies the frozen expected roster size | `examId` | `exam.allocation` runs a queued snapshot or checks a finished snapshot against its stored digest or shortage and increments its replay count. A successful check of a finished run emits no further seat events. |
 | `allocation.completed` | Examinations allocation worker, after the committed assignment set is prepared | `examId`, `count` (expected roster size) | `result-eligibility` gates attendance freeze on the complete projection. |
@@ -68,9 +69,7 @@ consumer before serving HTTP. Each queue has its own durable
    10-second confirmation timeout. The relay sets `published_at` after a
    successful confirmation. A failed publish, including a broker return for
    an unroutable message, schedules retries after 500 ms, 1 s, 2 s, 4 s, 8 s,
-   16 s, and then 30 s with no attempt limit. In the checked-in topology,
-   `scores.ready` and `publication.scheduled` stay pending and retry while
-   they have no matching binding.
+   16 s, and then 30 s with no attempt limit. Both result timeline events have durable queue bindings.
 3. Each consumer uses manual acknowledgments and a prefetch of eight. It locks
    an inbox row keyed by queue and event ID. A processed row causes a duplicate
    delivery on that queue to be acknowledged without rerunning the handler.

@@ -4,8 +4,8 @@ import { actor, db, emit, getObject, HttpError, requireRole, tx } from '../../pa
 import type { PoolClient } from 'pg'
 
 const seat = z.object({
-  centre: z.string().trim().min(1).max(120),
-  district: z.string().trim().min(1).max(120),
+  centre: z.string().trim().min(1).max(128),
+  district: z.string().trim().min(1).max(128),
   shift: z.number().int().min(1).max(3),
   number: z.number().int().positive(),
   accessible: z.boolean(),
@@ -13,7 +13,7 @@ const seat = z.object({
 }).refine(s => !s.scribe || s.accessible, 'Scribe seats must be on the ground floor')
 
 function exam(req: Request): string {
-  return z.string().min(1).max(120).parse(req.params.examId)
+  return z.string().min(1).max(128).parse(req.params.examId)
 }
 
 async function lockExam(c: PoolClient, examId: string) {
@@ -35,17 +35,23 @@ export function examinationRoutes(app: Express) {
     if (ids.size !== seats.length) throw new HttpError(422,'Duplicate seat in inventory')
     await tx(async c => {
       await lockExam(c,examId)
-      const allocation = await c.query('SELECT 1 FROM allocations WHERE exam_id=$1',[examId])
-      if (allocation.rowCount) throw new HttpError(409,'Allocation inventory is frozen')
+      const allocation = await c.query('SELECT state FROM allocations WHERE exam_id=$1 FOR UPDATE',[examId])
+      if (allocation.rowCount && allocation.rows[0].state !== 'shortage') throw new HttpError(409,'Allocation inventory is frozen')
       await c.query('DELETE FROM seat_inventory WHERE exam_id=$1',[examId])
       await c.query(`INSERT INTO seat_inventory (exam_id,centre,shift,number,seat)
         SELECT $1,s->>'centre',(s->>'shift')::integer,(s->>'number')::integer,s
         FROM jsonb_array_elements($2::jsonb) s`,[examId,JSON.stringify(seats)])
+      if (allocation.rowCount) {
+        await c.query("UPDATE allocations SET seats=$2::jsonb,state='queued',shortage='[]' WHERE exam_id=$1",[examId,JSON.stringify(seats)])
+        await emit(c,'allocation.requested',{examId},String(res.getHeader('x-correlation-id') ?? examId))
+      }
     })
     res.json({count:seats.length})
   })
   app.get('/exams/:examId/eligibility', operator, async (req,res) => {
-    const {rows} = await db.query('SELECT count(*)::integer AS count FROM eligible_applicants WHERE exam_id=$1',[exam(req)])
+    const {rows} = await db.query(`SELECT count(*)::integer AS count,
+      (SELECT eligible_count FROM closed_admissions WHERE exam_id=$1) AS "closedCount"
+      FROM eligible_applicants WHERE exam_id=$1`,[exam(req)])
     res.json(rows[0])
   })
   app.post('/exams/:examId/allocation', operator, async (req,res) => {
@@ -59,6 +65,9 @@ export function examinationRoutes(app: Express) {
         await emit(c,'allocation.replay.requested',{examId},String(res.getHeader('x-correlation-id') ?? examId))
         return
       }
+      const closure = await c.query('SELECT eligible_count FROM closed_admissions WHERE exam_id=$1',[examId])
+      if (!closure.rowCount) throw new HttpError(409,'Admissions close has not reached Examinations')
+      if (closure.rows[0].eligible_count !== expectedCandidates) throw new HttpError(409,'Count differs from the closed admissions roster')
       const inputs = await c.query(`SELECT
         (SELECT jsonb_agg(applicant) FROM eligible_applicants WHERE exam_id=$1) AS applicants,
         (SELECT jsonb_agg(seat) FROM seat_inventory WHERE exam_id=$1) AS seats`,[examId])

@@ -16,7 +16,7 @@ describe('scoring', () => {
       {candidateId:'c',shift:1,dob:'2000-01-01',answers:'A'.repeat(150),imageHash:'two'},
       {candidateId:'a',shift:1,dob:'2000-01-01',answers:'A'.repeat(150),imageHash:'three'},
       {candidateId:'z',shift:2,dob:'1999-01-01',answers:'B'.repeat(150),imageHash:'four'},
-    ],key);
+    ],key,{algorithm:'population-zscore',zeroVariance:'overall-mean',decimalPlaces:2});
     expect(rows.map(s=>s.candidateId)).toEqual(['a','c','b','z']);
     expect(rows.every(s=>s.normalised===103.13)).toBe(true);
   });

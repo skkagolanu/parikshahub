@@ -34,7 +34,11 @@ if(!(await progress()).publication) {
     await request(applications+'/applications',token,'POST',{examId,dob,preferences:['Central','North','South']})
     await request(applications+'/applications/'+examId+'/pay',token,'POST')
   }
-  await wait(async()=>(await request(exams+examPath+'/eligibility',operator)).count===size)
+  await request(applications+examPath+'/admissions/close',operator,'POST')
+  await wait(async()=>{
+    const eligibility=await request(exams+examPath+'/eligibility',operator)
+    return eligibility.count===size && eligibility.closedCount===size
+  })
   const existing = await fetch(exams+examPath+'/allocation',{headers:{authorization:'Bearer '+operator}})
   if(existing.status===404){
     await request(exams+examPath+'/inventory',operator,'PUT',{seats:candidates.map((_,i)=>({centre:'Board College',district:'Central',shift:i%3+1,number:Math.floor(i/3)+1,accessible:true,scribe:false}))})

@@ -73,6 +73,17 @@ paths:
                   role: {$ref: '#/components/schemas/Role'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/Unauthorized'}
+  /exams/{examId}/admissions/close:
+    servers: [*applications]
+    parameters: [{$ref: "#/components/parameters/ExaminationExam"}]
+    post:
+      operationId: closeAdmissions
+      summary: Stop new admissions and freeze the settled roster
+      security: [{bearer: []}]
+      x-required-role: operator
+      responses:
+        "200": {description: Closed with the final eligibleCount. Repeating returns the same count.}
+        "409": {description: Closing with unsettledPayments. Reconcile pending debits and repeat.}
   /waivers/{examId}/{candidateId}:
     servers: [*applications]
     parameters:
@@ -192,8 +203,8 @@ paths:
     parameters: [{$ref: '#/components/parameters/ExaminationExam'}]
     put:
       operationId: replaceInventory
-      summary: Replace seat inventory before allocation freezes it
-      description: The combination of centre, shift, and number must be unique. A scribe seat must be accessible.
+      summary: Replace initial inventory or correct an allocation shortage
+      description: The combination of centre, shift, and number must be unique. A scribe seat must be accessible. Correcting a shortage queues another attempt against the same roster.
       security: [{bearer: []}]
       x-required-role: operator
       requestBody:
@@ -661,7 +672,7 @@ paths:
       summary: Seal a complete final scored snapshot and schedule visibility
       description: |
         Requires a scored final key, the frozen expected count and matching mark count,
-        zero scan conflicts, and zero open or queued uploads. The same version and
+        zero scan conflicts, and zero queued uploads. The same expected count, version and
         publication instant can be submitted again. The response echoes the parsed request.
       security: [{bearer: []}]
       x-required-role: operator
@@ -1015,7 +1026,7 @@ components:
       name: examId
       in: path
       required: true
-      schema: {type: string, minLength: 1, maxLength: 120}
+      schema: {type: string, minLength: 1, maxLength: 128}
     ResultsExam:
       name: examId
       in: path
@@ -1214,8 +1225,8 @@ components:
       type: object
       required: [centre, district, shift, number, accessible, scribe]
       properties:
-        centre: {type: string, minLength: 1, maxLength: 120, description: Trimmed before validation.}
-        district: {type: string, minLength: 1, maxLength: 120, description: Trimmed before validation.}
+        centre: {type: string, minLength: 1, maxLength: 128, description: Trimmed before validation.}
+        district: {type: string, minLength: 1, maxLength: 128, description: Trimmed before validation.}
         shift: {$ref: '#/components/schemas/Shift'}
         number: {$ref: '#/components/schemas/PositiveInteger'}
         accessible: {type: boolean}

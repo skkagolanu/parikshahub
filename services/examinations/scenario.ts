@@ -55,12 +55,18 @@ export async function run(number: number, seed: string) {
     await json(applications+'/applications',candidate(person.candidateId),'POST',{
       examId,preferences:person.preferences,accessible:person.accessible,scribe:person.scribe,dob:'2001-01-12'})
   }
-  await until(()=>json(base+'/eligibility',operator()),data=>data.count===size,'eligibility projection')
-  await json(base+'/inventory',operator(),'PUT',{seats:[...seats].reverse()})
+  await json(applications+'/exams/'+examId+'/admissions/close',operator(),'POST')
+  await until(()=>json(base+'/eligibility',operator()),data=>data.count===size && data.closedCount===size,'closed eligibility projection')
+  await json(base+'/inventory',operator(),'PUT',{seats:number===2 ? seats.slice(1) : [...seats].reverse()})
   if (number === 4) await json(base+'/faults/card-crash',operator(),'POST',{afterReady:Math.floor(size/2)})
   const start = () => json(base+'/allocation',operator(),'POST',{expectedCandidates:size})
   await Promise.all([start(),start()])
   const allocation = () => json(base+'/allocation',operator())
+  if (number === 2) {
+    const shortage = await until(allocation,d=>d.state==='shortage','capacity shortage')
+    assert.equal(shortage.assignments.length,0)
+    await json(base+'/inventory',operator(),'PUT',{seats:[...seats].reverse()})
+  }
   const first = await until(allocation,d=>d.state!=='queued','allocation')
   assert.equal(first.state,'allocated')
   const assignments = first.assignments as Assignment[]

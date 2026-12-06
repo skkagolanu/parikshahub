@@ -6,6 +6,7 @@ import jpeg from 'jpeg-js'
 import { PNG } from 'pngjs'
 import { actor, db, HttpError, migrate, putObject, requireRole, serve, tx } from '../../packages/runtime.ts'
 import { authenticated, observation, signature } from '../../packages/payment.contract.ts'
+import { admissionState, closeAdmissions, startPayment } from './admissions.ts'
 import { announceEligibility, observe } from './payment.service.ts'
 
 const identifier = z
@@ -64,6 +65,7 @@ async function gatewayOperation(
 ) {
   const current = await findApplication(examId, candidateId)
   if (current.state === 'waived' || (route === 'charges' && current.state === 'paid')) return current
+  if (route === 'charges') await startPayment(examId,current.intentId)
   const body =
     route === 'charges'
       ? { intentId: current.intentId, amountPaise: 50000, currency: 'INR' }
@@ -92,11 +94,17 @@ async function gatewayOperation(
 }
 
 await migrate(await readFile(new URL('./schema.sql', import.meta.url), 'utf8'))
+await migrate(await readFile(new URL('./admissions.sql', import.meta.url), 'utf8'))
 await serve((app) => {
+  app.post('/exams/:examId/admissions/close',requireRole('operator'),async (req,res) => {
+    const result = await closeAdmissions(identifier.parse(req.params.examId),req.get('x-correlation-id') ?? randomUUID())
+    res.status(result.state === 'closing' ? 409 : 200).json(result)
+  })
   app.put('/waivers/:examId/:candidateId', requireRole('operator'), async (req, res) => {
     const examId = identifier.parse(req.params.examId)
     const candidateId = identifier.parse(req.params.candidateId)
     await tx(async (c) => {
+      if (await admissionState(c,examId) !== 'open') throw new HttpError(409,'Admissions are closed to waivers')
       await lockApplication(c, examId, candidateId)
       const existing = await c.query('SELECT state FROM fee_intents WHERE exam_id=$1 AND candidate_id=$2', [
         examId,
@@ -135,6 +143,7 @@ await serve((app) => {
     const photoKey = 'photos/' + createHash('sha256').update(photo).digest('hex')
     await putObject(photoKey, photo, 'image/png')
     const created = await tx(async (c) => {
+      const admissions = await admissionState(c,input.examId)
       await lockApplication(c, input.examId, id)
       const record = await c.query(
         `INSERT INTO applications
@@ -159,6 +168,7 @@ await serve((app) => {
         if (!same.rowCount) throw new HttpError(409, 'An application with different details already exists')
         return false
       }
+      if (admissions !== 'open') throw new HttpError(409,'Admissions are closed to new applications')
       const waiver = await c.query('SELECT 1 FROM fee_waivers WHERE exam_id=$1 AND candidate_id=$2', [
         input.examId,
         id,
