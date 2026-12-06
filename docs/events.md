@@ -41,7 +41,7 @@ integers from 1 to 3.
 | --- | --- | --- | --- |
 | `application.eligible` | Applications, when an application is created with a waiver or the first accepted paid observation transitions a pending fee intent to paid | `examId`, `candidateId`, `appliedAt`, `preferences` (three district strings), `accessible` and `scribe` (booleans), `dob`, `photoKey` (object-store key) | `exam.allocation` records the eligible applicant. An existing applicant is tolerated. New eligibility after the allocation snapshot freezes raises a handler error. |
 | `admissions.closed` | Applications commits the final roster count | `examId`, `eligibleCount` | `exam.allocation` records the count. Allocation requires the matching eligibility projection. |
-| `allocation.requested` | Examinations API, when the initial request freezes the roster and seat inventory | `examId` | `exam.allocation` runs allocation on the frozen snapshot. It records a shortage or writes assignments and emits one `seat.allocated` per assignment. |
+| `allocation.requested` | Examinations API, when the initial request freezes the roster and seat inventory, or when an operator replaces inventory after a shortage to retry the same roster | `examId` | `exam.allocation` runs allocation on the frozen snapshot. It records a shortage or writes assignments and emits one `seat.allocated` per assignment. |
 | `allocation.replay.requested` | Examinations API, when a repeat request supplies the frozen expected roster size | `examId` | `exam.allocation` runs a queued snapshot or checks a finished snapshot against its stored digest or shortage and increments its replay count. A successful check of a finished run emits no further seat events. |
 | `allocation.completed` | Examinations allocation worker, after the committed assignment set is prepared | `examId`, `count` (expected roster size) | `result-eligibility` gates attendance freeze on the complete projection. |
 | `seat.allocated` | Examinations allocation worker, once per assignment in a successful run | `examId`, `candidateId`, `shift`, `dob`, `centre` (string), `number` (positive seat number) | `exam.cards` builds the admit card. `result-eligibility` records or confirms the roster entry used for results. Each queue gets its own copy. |
@@ -54,7 +54,7 @@ integers from 1 to 3.
 
 The outbox relay declares the queues and bindings from `QUEUE_BINDINGS` when
 it opens its broker channel. Workers also declare their own bindings when they
-connect. Compose predeclares `application.eligible`, `allocation.requested` and `allocation.replay.requested` on `exam.allocation`. The two card worker replicas
+connect. Compose predeclares `application.eligible`, `admissions.closed`, `allocation.requested` and `allocation.replay.requested` on `exam.allocation`. The two card worker replicas
 share `exam.cards`. The results API process starts the `result-eligibility`
 consumer before serving HTTP. Each queue has its own durable
 `<queue>.dead` queue, declared by the consumer.
