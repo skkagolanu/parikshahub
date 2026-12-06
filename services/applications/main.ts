@@ -115,7 +115,7 @@ await serve((app) => {
   app.post('/applications', requireRole('candidate'), async (req, res) => {
     const input = application.parse(req.body)
     const id = actor(req).id
-    let photo = portrait
+    let photo: Buffer = portrait
     if (input.photoBase64 !== undefined) {
       const bytes = Buffer.from(input.photoBase64, 'base64')
       try {
@@ -125,7 +125,9 @@ await serve((app) => {
         const decoded = png ? PNG.sync.read(bytes) : jpeg.decode(bytes, {maxResolutionInMP:1,maxMemoryUsageInMB:16})
         if (decoded.width < 1 || decoded.height < 1 || decoded.width > 1024 || decoded.height > 1024)
           throw new Error('Image dimensions exceed limit')
-        photo = PNG.sync.write(decoded)
+        const image = new PNG({width:decoded.width,height:decoded.height})
+        image.data = decoded.data
+        photo = PNG.sync.write(image)
       } catch {
         throw new HttpError(422, 'Expected a readable PNG or JPEG no larger than 1024 × 1024')
       }

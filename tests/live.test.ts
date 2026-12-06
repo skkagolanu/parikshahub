@@ -31,3 +31,16 @@ live('vendor failures and signed department acknowledgements',async()=>{
     } finally {await settings(false,0,0)}
   }
 })
+
+live('invalid candidate portrait is rejected before admission',async()=>{
+  const endpoint = (process.env.APPLICATIONS_URL ?? 'http://localhost:4101')+'/applications'
+  const id = randomUUID()
+  const headers = {'content-type':'application/json',authorization:'Bearer '+demoToken('candidate',id)}
+  const application = {examId:'photo-'+id,dob:'2000-01-01',preferences:['Central','North','South']}
+  const send=(photo:Buffer)=>fetch(endpoint,{method:'POST',headers,body:JSON.stringify({...application,photoBase64:photo.toString('base64')})})
+  const pixels = Buffer.from('89504e470d0a1a0a0000000d494844520000010000000100','hex')
+  expect((await send(pixels)).status).toBe(422)
+  pixels.writeUInt32BE(2048,16)
+  expect((await send(pixels)).status).toBe(422)
+  expect((await fetch(endpoint+'/'+application.examId,{headers})).status).toBe(404)
+})
