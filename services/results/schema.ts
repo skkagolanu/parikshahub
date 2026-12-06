@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS publications (
  FOREIGN KEY(exam,version) REFERENCES exam_keys
 );
 CREATE TABLE IF NOT EXISTS result_clocks (exam text PRIMARY KEY, at timestamptz NOT NULL);
-`;
+`
 
 export const normalisationMigration = `
 CREATE TABLE normalisation_policies (
@@ -69,4 +69,4 @@ CREATE TRIGGER immutable_normalisation_policy BEFORE UPDATE OR DELETE ON normali
  FOR EACH ROW EXECUTE FUNCTION preserve_normalisation();
 CREATE TRIGGER immutable_normalisation_run BEFORE UPDATE OR DELETE ON normalisation_runs
  FOR EACH ROW EXECUTE FUNCTION preserve_normalisation();
-`;
+`

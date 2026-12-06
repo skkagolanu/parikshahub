@@ -1,1 +1,1 @@
-import './hub.ts';
+import './hub.ts'

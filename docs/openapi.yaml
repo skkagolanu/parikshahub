@@ -14,14 +14,14 @@ info:
     OPTIONS for matching paths. Allocation, card, ingestion, and scoring workers
     have no HTTP listener.
 servers:
-  - &applications {url: 'http://localhost:4101', description: Applications}
-  - &examinations {url: 'http://localhost:4102', description: Examinations}
-  - &results {url: 'http://localhost:4103', description: Results}
-  - &payment {url: 'http://localhost:4201', description: Payment simulator}
-  - &scanning {url: 'http://localhost:4202', description: Scanning simulator}
-  - &sms {url: 'http://localhost:4203', description: SMS simulator}
-  - &whatsapp {url: 'http://localhost:4204', description: WhatsApp simulator}
-  - &department {url: 'http://localhost:4205', description: Department simulator}
+  - &applications { url: 'http://localhost:4101', description: Applications }
+  - &examinations { url: 'http://localhost:4102', description: Examinations }
+  - &results { url: 'http://localhost:4103', description: Results }
+  - &payment { url: 'http://localhost:4201', description: Payment simulator }
+  - &scanning { url: 'http://localhost:4202', description: Scanning simulator }
+  - &sms { url: 'http://localhost:4203', description: SMS simulator }
+  - &whatsapp { url: 'http://localhost:4204', description: WhatsApp simulator }
+  - &department { url: 'http://localhost:4205', description: Department simulator }
 paths:
   /health:
     get:
@@ -36,7 +36,7 @@ paths:
                 type: object
                 required: [ok]
                 properties:
-                  ok: {const: true}
+                  ok: { const: true }
   /session:
     post:
       operationId: createSession
@@ -52,47 +52,47 @@ paths:
             schema:
               type: object
               required: [password]
-              anyOf: [{required: [role]}, {required: [id]}]
+              anyOf: [{ required: [role] }, { required: [id] }]
               properties:
-                role: {$ref: '#/components/schemas/Role'}
-                id: {type: string, enum: [demo-candidate, operator, hub]}
-                password: {type: string, format: password}
+                role: { $ref: '#/components/schemas/Role' }
+                id: { type: string, enum: [demo-candidate, operator, hub] }
+                password: { type: string, format: password }
       responses:
         '200':
           description: Demo session
           headers:
-            Cache-Control: {schema: {const: no-store}}
+            Cache-Control: { schema: { const: no-store } }
           content:
             application/json:
               schema:
                 type: object
                 required: [token, id, role]
                 properties:
-                  token: {type: string}
-                  id: {type: string}
-                  role: {$ref: '#/components/schemas/Role'}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
+                  token: { type: string }
+                  id: { type: string }
+                  role: { $ref: '#/components/schemas/Role' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /exams/{examId}/admissions/close:
     servers: [*applications]
-    parameters: [{$ref: "#/components/parameters/ExaminationExam"}]
+    parameters: [{ $ref: '#/components/parameters/ExaminationExam' }]
     post:
       operationId: closeAdmissions
       summary: Stop new admissions and freeze the settled roster
-      security: [{bearer: []}]
+      security: [{ bearer: [] }]
       x-required-role: operator
       responses:
-        "200": {description: Closed with the final eligibleCount. Repeating returns the same count.}
-        "409": {description: Closing with unsettledPayments. Reconcile pending debits and repeat.}
+        '200': { description: Closed with the final eligibleCount. Repeating returns the same count. }
+        '409': { description: Closing with unsettledPayments. Reconcile pending debits and repeat. }
   /waivers/{examId}/{candidateId}:
     servers: [*applications]
     parameters:
-      - {$ref: '#/components/parameters/ApplicationExam'}
-      - {name: candidateId, in: path, required: true, schema: {$ref: '#/components/schemas/Identifier'}}
+      - { $ref: '#/components/parameters/ApplicationExam' }
+      - { name: candidateId, in: path, required: true, schema: { $ref: '#/components/schemas/Identifier' } }
     put:
       operationId: putWaiver
       summary: Record a fee waiver before a non-waived fee intent exists
-      security: [{bearer: []}]
+      security: [{ bearer: [] }]
       x-required-role: operator
       responses:
         '200':
@@ -103,82 +103,82 @@ paths:
                 type: object
                 required: [examId, candidateId, waived]
                 properties:
-                  examId: {$ref: '#/components/schemas/Identifier'}
-                  candidateId: {$ref: '#/components/schemas/Identifier'}
-                  waived: {const: true}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '409': {$ref: '#/components/responses/Conflict'}
+                  examId: { $ref: '#/components/schemas/Identifier' }
+                  candidateId: { $ref: '#/components/schemas/Identifier' }
+                  waived: { const: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /applications:
     servers: [*applications]
     post:
       operationId: submitApplication
       summary: Apply for an exam as the authenticated candidate
       description: Omitting the photo or supplying an empty string uses the demo portrait. Requesting a scribe also sets accessibility.
-      security: [{bearer: []}]
+      security: [{ bearer: [] }]
       x-required-role: candidate
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/ApplicationInput'}
+            schema: { $ref: '#/components/schemas/ApplicationInput' }
       responses:
-        '200': {$ref: '#/components/responses/Application'}
+        '200': { $ref: '#/components/responses/Application' }
         '201':
           description: New application and fee intent
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/Application'}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '409': {$ref: '#/components/responses/Conflict'}
-        '422': {$ref: '#/components/responses/Unprocessable'}
+              schema: { $ref: '#/components/schemas/Application' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
   /applications/{examId}:
     servers: [*applications]
-    parameters: [{$ref: '#/components/parameters/ApplicationExam'}]
+    parameters: [{ $ref: '#/components/parameters/ApplicationExam' }]
     get:
       operationId: getApplication
       summary: Read the authenticated candidate's application
-      security: [{bearer: []}]
+      security: [{ bearer: [] }]
       x-required-role: candidate
       responses:
-        '200': {$ref: '#/components/responses/Application'}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/NotFound'}
+        '200': { $ref: '#/components/responses/Application' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /applications/{examId}/pay:
     servers: [*applications]
-    parameters: [{$ref: '#/components/parameters/ApplicationExam'}]
+    parameters: [{ $ref: '#/components/parameters/ApplicationExam' }]
     post:
       operationId: payApplicationFee
       summary: Submit the candidate's fee intent to the payment gateway
       description: Reuses the existing intent. Waived and paid intents return immediately. A network failure returns the current durable application.
-      security: [{bearer: []}]
+      security: [{ bearer: [] }]
       x-required-role: candidate
       responses: &applicationPaymentResponses
-        '200': {$ref: '#/components/responses/Application'}
+        '200': { $ref: '#/components/responses/Application' }
         '202':
           description: Fee intent is still pending
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/Application'}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/NotFound'}
-        '409': {$ref: '#/components/responses/Conflict'}
-        '502': {$ref: '#/components/responses/BadGateway'}
+              schema: { $ref: '#/components/schemas/Application' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '502': { $ref: '#/components/responses/BadGateway' }
   /applications/{examId}/reconcile:
     servers: [*applications]
-    parameters: [{$ref: '#/components/parameters/ApplicationExam'}]
+    parameters: [{ $ref: '#/components/parameters/ApplicationExam' }]
     post:
       operationId: reconcileApplicationFee
       summary: Query the payment gateway for evidence on the candidate's fee intent
       description: Waived intents return immediately. A missing debit or network failure returns the current durable application.
-      security: [{bearer: []}]
+      security: [{ bearer: [] }]
       x-required-role: candidate
       responses: *applicationPaymentResponses
   /gateway/callback:
@@ -186,26 +186,26 @@ paths:
     post:
       operationId: receiveGatewayCallback
       summary: Record a signed payment observation
-      security: [{gatewaySignature: []}]
+      security: [{ gatewaySignature: [] }]
       requestBody: &observationBody
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/Observation'}
+            schema: { $ref: '#/components/schemas/Observation' }
       responses:
-        '204': {description: Evidence recorded or identical evidence already recorded}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/NotFound'}
-        '409': {$ref: '#/components/responses/Conflict'}
+        '204': { description: Evidence recorded or identical evidence already recorded }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /exams/{examId}/inventory:
     servers: [*examinations]
-    parameters: [{$ref: '#/components/parameters/ExaminationExam'}]
+    parameters: [{ $ref: '#/components/parameters/ExaminationExam' }]
     put:
       operationId: replaceInventory
       summary: Replace initial inventory or correct an allocation shortage
       description: The combination of centre, shift, and number must be unique. A scribe seat must be accessible. Correcting a shortage queues another attempt against the same roster.
-      security: [{bearer: []}]
+      security: [{ bearer: [] }]
       x-required-role: operator
       requestBody:
         required: true
@@ -215,21 +215,21 @@ paths:
               type: object
               required: [seats]
               properties:
-                seats: {type: array, minItems: 1, items: {$ref: '#/components/schemas/Seat'}}
+                seats: { type: array, minItems: 1, items: { $ref: '#/components/schemas/Seat' } }
       responses:
-        '200': {$ref: '#/components/responses/Count'}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '409': {$ref: '#/components/responses/Conflict'}
-        '422': {$ref: '#/components/responses/Unprocessable'}
+        '200': { $ref: '#/components/responses/Count' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
   /exams/{examId}/eligibility:
     servers: [*examinations]
-    parameters: [{$ref: '#/components/parameters/ExaminationExam'}]
+    parameters: [{ $ref: '#/components/parameters/ExaminationExam' }]
     get:
       operationId: getEligibilityCount
       summary: Count eligible applicants already recorded by examinations
-      security: [{bearer: []}]
+      security: [{ bearer: [] }]
       x-required-role: operator
       responses:
         '200':
@@ -240,19 +240,19 @@ paths:
                 type: object
                 required: [count, closedCount]
                 properties:
-                  count: {type: integer, minimum: 0}
-                  closedCount: {type: [integer, 'null'], minimum: 0}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
+                  count: { type: integer, minimum: 0 }
+                  closedCount: { type: [integer, 'null'], minimum: 0 }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /exams/{examId}/allocation:
     servers: [*examinations]
-    parameters: [{$ref: '#/components/parameters/ExaminationExam'}]
+    parameters: [{ $ref: '#/components/parameters/ExaminationExam' }]
     post:
       operationId: requestAllocation
       summary: Queue allocation or replay the frozen snapshot
       description: The first request requires inventory, closed admissions and an eligibility projection matching the final roster count. A subsequent request must match the frozen roster size.
-      security: [{bearer: []}]
+      security: [{ bearer: [] }]
       x-required-role: operator
       requestBody:
         required: true
@@ -262,7 +262,7 @@ paths:
               type: object
               required: [expectedCandidates]
               properties:
-                expectedCandidates: {$ref: '#/components/schemas/PositiveInteger'}
+                expectedCandidates: { $ref: '#/components/schemas/PositiveInteger' }
       responses:
         '202':
           description: Allocation or replay queued
@@ -272,72 +272,78 @@ paths:
                 type: object
                 required: [jobId]
                 properties:
-                  jobId: {type: string, description: Exam ID}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '409': {$ref: '#/components/responses/Conflict'}
+                  jobId: { type: string, description: Exam ID }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
     get:
       operationId: getAllocation
       summary: Read allocation state, shortages, and assigned seats
-      security: [{bearer: []}]
+      security: [{ bearer: [] }]
       x-required-role: operator
       responses:
         '200':
           description: Frozen allocation state
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/Allocation'}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/NotFound'}
+              schema: { $ref: '#/components/schemas/Allocation' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /exams/{examId}/cards/{candidateId}:
     servers: [*examinations]
     parameters:
-      - {$ref: '#/components/parameters/ExaminationExam'}
-      - {$ref: '#/components/parameters/Candidate'}
+      - { $ref: '#/components/parameters/ExaminationExam' }
+      - { $ref: '#/components/parameters/Candidate' }
     get:
       operationId: getCard
       summary: Read admit card metadata as its candidate or an operator
-      security: [{bearer: []}]
+      security: [{ bearer: [] }]
       responses:
         '200':
           description: Card metadata, including pending cards
           headers: &privateHeaders
-            Cache-Control: {schema: {const: 'private, no-store'}}
+            Cache-Control: { schema: { const: 'private, no-store' } }
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/Card'}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/NotFound'}
+              schema: { $ref: '#/components/schemas/Card' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /exams/{examId}/cards/{candidateId}/pdf:
     servers: [*examinations]
     parameters:
-      - {$ref: '#/components/parameters/ExaminationExam'}
-      - {$ref: '#/components/parameters/Candidate'}
+      - { $ref: '#/components/parameters/ExaminationExam' }
+      - { $ref: '#/components/parameters/Candidate' }
     get:
       operationId: getCardPdf
       summary: Download a ready admit card as its candidate or an operator
-      security: [{bearer: []}]
+      security: [{ bearer: [] }]
       responses:
         '200':
           description: Admit card PDF
           headers: *privateHeaders
           content:
             application/pdf:
-              schema: {type: string, format: binary}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/NotFound'}
-        '409': {$ref: '#/components/responses/Conflict'}
+              schema: { type: string, format: binary }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /verify/{token}:
     servers: [*examinations]
     parameters:
-      - {name: token, in: path, required: true, schema: {type: string}, description: Admit-card QR token. A malformed UUID returns valid false.}
+      - {
+          name: token,
+          in: path,
+          required: true,
+          schema: { type: string },
+          description: Admit-card QR token. A malformed UUID returns valid false.,
+        }
     get:
       operationId: verifyCard
       summary: Verify that the QR token belongs to a ready card
@@ -345,22 +351,22 @@ paths:
         '200':
           description: Token validity, including unknown and pending cards
           headers:
-            Cache-Control: {schema: {const: no-store}}
+            Cache-Control: { schema: { const: no-store } }
           content:
             application/json:
               schema:
                 type: object
                 required: [valid]
                 properties:
-                  valid: {type: boolean}
+                  valid: { type: boolean }
   /exams/{examId}/faults/card-crash:
     servers: [*examinations]
     description: Registered only when ENABLE_FAULTS is 1, as in Compose.
-    parameters: [{$ref: '#/components/parameters/ExaminationExam'}]
+    parameters: [{ $ref: '#/components/parameters/ExaminationExam' }]
     post:
       operationId: armCardCrash
       summary: Arm a one-shot worker crash after PDF storage
-      security: [{bearer: []}]
+      security: [{ bearer: [] }]
       x-required-role: operator
       requestBody:
         content:
@@ -368,7 +374,13 @@ paths:
             schema:
               type: object
               properties:
-                afterReady: {type: integer, minimum: 0, default: 0, description: Minimum number of cards already marked ready before the fault can fire.}
+                afterReady:
+                  {
+                    type: integer,
+                    minimum: 0,
+                    default: 0,
+                    description: Minimum number of cards already marked ready before the fault can fire.,
+                  }
       responses:
         '202':
           description: Fault armed
@@ -378,14 +390,14 @@ paths:
                 type: object
                 required: [armed]
                 properties:
-                  armed: {type: boolean}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
+                  armed: { type: boolean }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
     get:
       operationId: getCardCrash
       summary: Read the crash fault and which worker and candidate triggered it
-      security: [{bearer: []}]
+      security: [{ bearer: [] }]
       x-required-role: operator
       responses:
         '200':
@@ -396,22 +408,22 @@ paths:
                 type: object
                 required: [armed, candidateId, worker, firedAt]
                 properties:
-                  armed: {type: boolean}
-                  candidateId: {type: [string, 'null']}
-                  worker: {type: [string, 'null']}
-                  firedAt: {type: [string, 'null'], format: date-time}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/NotFound'}
+                  armed: { type: boolean }
+                  candidateId: { type: [string, 'null'] }
+                  worker: { type: [string, 'null'] }
+                  firedAt: { type: [string, 'null'], format: date-time }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /exams/{examId}/attendance:
     servers: [*results]
-    parameters: [{$ref: '#/components/parameters/ResultsExam'}]
+    parameters: [{ $ref: '#/components/parameters/ResultsExam' }]
     put:
       operationId: freezeAttendance
       summary: Freeze the attendance roster used for scoring
       description: Candidate IDs must be unique. Entries must agree with any previously recorded seats, and the manifest must cover the entire stored roster.
-      security: [{bearer: []}]
+      security: [{ bearer: [] }]
       x-required-role: operator
       requestBody:
         required: true
@@ -421,18 +433,24 @@ paths:
               type: object
               required: [candidates]
               properties:
-                source: {type: string, enum: [allocation, external], default: allocation}
-                candidates: {type: array, minItems: 1, maxItems: 10000, items: {$ref: '#/components/schemas/AttendanceEntry'}}
+                source: { type: string, enum: [allocation, external], default: allocation }
+                candidates:
+                  {
+                    type: array,
+                    minItems: 1,
+                    maxItems: 10000,
+                    items: { $ref: '#/components/schemas/AttendanceEntry' },
+                  }
       responses:
-        '200': {$ref: '#/components/responses/Count'}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '409': {$ref: '#/components/responses/Conflict'}
-        '422': {$ref: '#/components/responses/Unprocessable'}
+        '200': { $ref: '#/components/responses/Count' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
   /exams/{examId}/uploads:
     servers: [*results]
-    parameters: [{$ref: '#/components/parameters/ResultsExam'}]
+    parameters: [{ $ref: '#/components/parameters/ResultsExam' }]
     post:
       operationId: openUpload
       summary: Create or resume a scan upload for the authenticated hub
@@ -441,7 +459,7 @@ paths:
         is an array of 1 to 3000 objects with candidateId (1 to 150 characters)
         and image (base64-encoded PBM scan, 1 to 8192 characters). The same exam,
         hub and checksum returns the stored upload and durable offset if the size agrees.
-      security: [{bearer: []}]
+      security: [{ bearer: [] }]
       x-required-role: hub
       requestBody:
         required: true
@@ -451,25 +469,26 @@ paths:
               type: object
               required: [sha256, size]
               properties:
-                sha256: {$ref: '#/components/schemas/Sha256'}
-                size: {type: integer, minimum: 1, maximum: 8388608, description: Complete batch size in bytes.}
+                sha256: { $ref: '#/components/schemas/Sha256' }
+                size:
+                  { type: integer, minimum: 1, maximum: 8388608, description: Complete batch size in bytes. }
       responses:
         '201':
           description: New or resumed upload session
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/Upload'}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '409': {$ref: '#/components/responses/Conflict'}
+              schema: { $ref: '#/components/schemas/Upload' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /uploads/{id}:
     servers: [*results]
-    parameters: [{$ref: '#/components/parameters/UploadId'}]
+    parameters: [{ $ref: '#/components/parameters/UploadId' }]
     get:
       operationId: getUpload
       summary: Read the hub's upload status and ingestion outcome
-      security: [{bearer: []}]
+      security: [{ bearer: [] }]
       x-required-role: hub
       responses:
         '200':
@@ -478,26 +497,32 @@ paths:
             application/json:
               schema:
                 allOf:
-                  - {$ref: '#/components/schemas/Upload'}
+                  - { $ref: '#/components/schemas/Upload' }
                   - type: object
                     required: [error, sheet_count]
                     properties:
-                      error: {type: [string, 'null']}
-                      sheet_count: {type: [integer, 'null'], minimum: 1}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/NotFound'}
+                      error: { type: [string, 'null'] }
+                      sheet_count: { type: [integer, 'null'], minimum: 1 }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /uploads/{id}/chunks/{offset}:
     servers: [*results]
     parameters:
-      - {$ref: '#/components/parameters/UploadId'}
-      - {name: offset, in: path, required: true, schema: {$ref: '#/components/schemas/NonnegativeInteger'}, description: Starting byte offset.}
+      - { $ref: '#/components/parameters/UploadId' }
+      - {
+          name: offset,
+          in: path,
+          required: true,
+          schema: { $ref: '#/components/schemas/NonnegativeInteger' },
+          description: Starting byte offset.,
+        }
     put:
       operationId: putChunk
       summary: Append a verified chunk or repeat a previously stored chunk
       description: Supply the current durable offset for new bytes. A repeat at a stored offset must match the recorded checksum.
-      security: [{bearer: []}]
+      security: [{ bearer: [] }]
       x-required-role: hub
       requestBody:
         required: true
@@ -507,8 +532,15 @@ paths:
               type: object
               required: [sha256, data]
               properties:
-                sha256: {$ref: '#/components/schemas/Sha256'}
-                data: {type: string, contentEncoding: base64, minLength: 1, maxLength: 88000, description: Encodes 1 to 65536 bytes.}
+                sha256: { $ref: '#/components/schemas/Sha256' }
+                data:
+                  {
+                    type: string,
+                    contentEncoding: base64,
+                    minLength: 1,
+                    maxLength: 88000,
+                    description: Encodes 1 to 65536 bytes.,
+                  }
       responses:
         '200':
           description: Durable byte offset after the request
@@ -518,21 +550,21 @@ paths:
                 type: object
                 required: [received]
                 properties:
-                  received: {$ref: '#/components/schemas/NonnegativeInteger'}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/NotFound'}
-        '409': {$ref: '#/components/responses/Conflict'}
-        '422': {$ref: '#/components/responses/Unprocessable'}
+                  received: { $ref: '#/components/schemas/NonnegativeInteger' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
   /uploads/{id}/complete:
     servers: [*results]
-    parameters: [{$ref: '#/components/parameters/UploadId'}]
+    parameters: [{ $ref: '#/components/parameters/UploadId' }]
     post:
       operationId: completeUpload
       summary: Queue ingestion after all bytes arrive
       description: A repeat returns the current state for an upload that has already left the open state.
-      security: [{bearer: []}]
+      security: [{ bearer: [] }]
       x-required-role: hub
       responses:
         '202':
@@ -543,29 +575,29 @@ paths:
                 type: object
                 required: [id, state]
                 properties:
-                  id: {$ref: '#/components/schemas/Uuid'}
-                  state: {type: string, enum: [queued, accepted, rejected]}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/NotFound'}
-        '409': {$ref: '#/components/responses/Conflict'}
+                  id: { $ref: '#/components/schemas/Uuid' }
+                  state: { type: string, enum: [queued, accepted, rejected] }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /exams/{examId}/keys/{version}:
     servers: [*results]
     parameters:
-      - {$ref: '#/components/parameters/ResultsExam'}
-      - {name: version, in: path, required: true, schema: {$ref: '#/components/schemas/PositiveInteger'}}
+      - { $ref: '#/components/parameters/ResultsExam' }
+      - { name: version, in: path, required: true, schema: { $ref: '#/components/schemas/PositiveInteger' } }
     put:
       operationId: putAnswerKey
       summary: Submit an immutable answer-key version
       description: Versions start at 1 and increase by one. A final key closes the sequence. Choices are deduplicated and sorted before storage and comparison.
-      security: [{bearer: []}]
+      security: [{ bearer: [] }]
       x-required-role: operator
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/AnswerKey'}
+            schema: { $ref: '#/components/schemas/AnswerKey' }
       responses:
         '202':
           description: Key stored or identical version already present
@@ -575,18 +607,18 @@ paths:
                 type: object
                 required: [version]
                 properties:
-                  version: {$ref: '#/components/schemas/PositiveInteger'}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '409': {$ref: '#/components/responses/Conflict'}
+                  version: { $ref: '#/components/schemas/PositiveInteger' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /exams/{examId}/sheets:
     servers: [*results]
-    parameters: [{$ref: '#/components/parameters/ResultsExam'}]
+    parameters: [{ $ref: '#/components/parameters/ResultsExam' }]
     get:
       operationId: listSheets
       summary: List accepted sheet hashes ordered by candidate
-      security: [{bearer: []}]
+      security: [{ bearer: [] }]
       x-required-role: operator
       responses:
         '200':
@@ -599,20 +631,20 @@ paths:
                   type: object
                   required: [candidateId, imageHash]
                   properties:
-                    candidateId: {type: string}
-                    imageHash: {$ref: '#/components/schemas/Sha256'}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
+                    candidateId: { type: string }
+                    imageHash: { $ref: '#/components/schemas/Sha256' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /exams/{examId}/timeline:
     get:
       operationId: getResultTimeline
       summary: List recorded scoring and publication events
-      servers: [{url: 'http://localhost:4103'}]
-      security: [{bearer: []}]
+      servers: [{ url: 'http://localhost:4103' }]
+      security: [{ bearer: [] }]
       x-required-role: operator
       parameters:
-        - {$ref: '#/components/parameters/ResultsExam'}
+        - { $ref: '#/components/parameters/ResultsExam' }
       responses:
         '200':
           description: Scoring and publication timeline
@@ -624,36 +656,36 @@ paths:
                   type: object
                   required: [kind, body, correlationId, recordedAt]
                   properties:
-                    kind: {type: string, enum: [scores.ready, publication.scheduled]}
-                    body: {type: object}
-                    correlationId: {type: string}
-                    recordedAt: {type: string, format: date-time}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
+                    kind: { type: string, enum: [scores.ready, publication.scheduled] }
+                    body: { type: object }
+                    correlationId: { type: string }
+                    recordedAt: { type: string, format: date-time }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /exams/{examId}/progress:
     servers: [*results]
-    parameters: [{$ref: '#/components/parameters/ResultsExam'}]
+    parameters: [{ $ref: '#/components/parameters/ResultsExam' }]
     get:
       operationId: getResultsProgress
       summary: Read roster, scan, scoring, and publication progress
-      security: [{bearer: []}]
+      security: [{ bearer: [] }]
       x-required-role: operator
       responses:
         '200':
           description: Progress snapshot. Marks are counted across versions.
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/Progress'}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
+              schema: { $ref: '#/components/schemas/Progress' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /exams/{examId}/clock:
     servers: [*results]
-    parameters: [{$ref: '#/components/parameters/ResultsExam'}]
+    parameters: [{ $ref: '#/components/parameters/ResultsExam' }]
     put:
       operationId: setResultsClock
       summary: Set the exam clock used for result visibility
-      security: [{bearer: []}]
+      security: [{ bearer: [] }]
       x-required-role: operator
       requestBody:
         required: true
@@ -663,19 +695,19 @@ paths:
               type: object
               required: [at]
               properties:
-                at: {$ref: '#/components/schemas/Timestamp'}
+                at: { $ref: '#/components/schemas/Timestamp' }
       responses:
         '200':
           description: Stored clock value
           content:
             application/json:
               schema: *clockSchema
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /exams/{examId}/publication:
     servers: [*results]
-    parameters: [{$ref: '#/components/parameters/ResultsExam'}]
+    parameters: [{ $ref: '#/components/parameters/ResultsExam' }]
     post:
       operationId: schedulePublication
       summary: Seal a complete final scored snapshot and schedule visibility
@@ -683,50 +715,50 @@ paths:
         Requires a scored final key, the frozen expected count and matching mark count,
         zero scan conflicts, and zero queued uploads. The same expected count, version and
         publication instant can be submitted again. The response echoes the parsed request.
-      security: [{bearer: []}]
+      security: [{ bearer: [] }]
       x-required-role: operator
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/PublicationInput'}
+            schema: { $ref: '#/components/schemas/PublicationInput' }
       responses:
         '200':
           description: Publication scheduled or already present
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/PublicationInput'}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '409': {$ref: '#/components/responses/Conflict'}
+              schema: { $ref: '#/components/schemas/PublicationInput' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /exams/{examId}/results/{candidateId}:
     servers: [*results]
     parameters:
-      - {$ref: '#/components/parameters/ResultsExam'}
-      - {$ref: '#/components/parameters/Candidate'}
+      - { $ref: '#/components/parameters/ResultsExam' }
+      - { $ref: '#/components/parameters/Candidate' }
     get:
       operationId: getCandidateResult
       summary: Read a published result as its candidate or an operator
       description: The scheduled instant must be reached according to the exam clock, or the database clock if no exam clock is set.
-      security: [{bearer: []}]
+      security: [{ bearer: [] }]
       responses:
         '200':
           description: Published marks and answer-key revision details
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/Result'}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/NotFound'}
+              schema: { $ref: '#/components/schemas/Result' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /charges:
     servers: [*payment]
     post:
       operationId: createGatewayCharge
       summary: Debit an intent once and return a fresh paid observation
       description: The configured loseResponse fault destroys the connection after the durable debit.
-      security: [{gatewaySignature: []}]
+      security: [{ gatewaySignature: [] }]
       requestBody:
         required: true
         content:
@@ -736,24 +768,24 @@ paths:
               additionalProperties: false
               required: [intentId, amountPaise, currency]
               properties:
-                intentId: {$ref: '#/components/schemas/Uuid'}
-                amountPaise: {const: 50000}
-                currency: {const: INR}
+                intentId: { $ref: '#/components/schemas/Uuid' }
+                amountPaise: { const: 50000 }
+                currency: { const: INR }
       responses:
         '200': &observationResponse
           description: Gateway observation
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/Observation'}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '403': {$ref: '#/components/responses/ForbiddenText'}
+              schema: { $ref: '#/components/schemas/Observation' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/ForbiddenText' }
   /status:
     servers: [*payment]
     post:
       operationId: getGatewayStatus
       summary: Return a fresh observation for an existing debit
       description: The status override changes the observation's status while preserving the ledger debit.
-      security: [{gatewaySignature: []}]
+      security: [{ gatewaySignature: [] }]
       requestBody:
         required: true
         content:
@@ -763,19 +795,19 @@ paths:
               additionalProperties: false
               required: [intentId]
               properties:
-                intentId: {$ref: '#/components/schemas/Uuid'}
+                intentId: { $ref: '#/components/schemas/Uuid' }
       responses:
         '200': *observationResponse
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '403': {$ref: '#/components/responses/ForbiddenText'}
-        '404': {$ref: '#/components/responses/NotFoundText'}
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/ForbiddenText' }
+        '404': { $ref: '#/components/responses/NotFoundText' }
   /faults/{intentId}:
     servers: [*payment]
-    parameters: [{$ref: '#/components/parameters/IntentId'}]
+    parameters: [{ $ref: '#/components/parameters/IntentId' }]
     post:
       operationId: setPaymentFaults
       summary: Configure a one-shot lost charge response and a status override
-      security: [{bearer: []}]
+      security: [{ bearer: [] }]
       x-required-role: operator
       requestBody:
         required: true
@@ -785,38 +817,38 @@ paths:
               type: object
               additionalProperties: false
               properties:
-                loseResponse: {type: boolean, default: false}
-                statusOverride: {enum: [pending, failed, paid, null], default: null}
+                loseResponse: { type: boolean, default: false }
+                statusOverride: { enum: [pending, failed, paid, null], default: null }
       responses:
-        '204': {description: Fault settings replaced}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
+        '204': { description: Fault settings replaced }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /ledger/{intentId}:
     servers: [*payment]
-    parameters: [{$ref: '#/components/parameters/IntentId'}]
+    parameters: [{ $ref: '#/components/parameters/IntentId' }]
     get:
       operationId: getPaymentLedger
       summary: Inspect debits and queued or delivered callbacks for an intent
-      security: [{bearer: []}]
+      security: [{ bearer: [] }]
       x-required-role: operator
       responses:
         '200':
           description: Ledger entries, with empty arrays where none exist
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/PaymentLedger'}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
+              schema: { $ref: '#/components/schemas/PaymentLedger' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /callbacks/{intentId}:
     servers: [*payment]
-    parameters: [{$ref: '#/components/parameters/IntentId'}]
+    parameters: [{ $ref: '#/components/parameters/IntentId' }]
     post:
       operationId: queuePaymentCallback
       summary: Queue a signed callback and attempt all callbacks due for this intent
       description: Due times are relative to the intent's simulated clock. Delivery stops at the first non-successful downstream response.
-      security: [{bearer: []}]
+      security: [{ bearer: [] }]
       x-required-role: operator
       requestBody:
         required: true
@@ -826,10 +858,10 @@ paths:
               type: object
               additionalProperties: false
               properties:
-                evidenceId: {$ref: '#/components/schemas/Uuid'}
-                status: {$ref: '#/components/schemas/GatewayStatus'}
-                occurredAt: {$ref: '#/components/schemas/Timestamp'}
-                delayMs: {type: integer, minimum: 0, maximum: 86400000, default: 0}
+                evidenceId: { $ref: '#/components/schemas/Uuid' }
+                status: { $ref: '#/components/schemas/GatewayStatus' }
+                occurredAt: { $ref: '#/components/schemas/Timestamp' }
+                delayMs: { type: integer, minimum: 0, maximum: 86400000, default: 0 }
       responses:
         '200':
           description: Immediate callback sent successfully
@@ -839,29 +871,29 @@ paths:
                 type: object
                 required: [evidenceId]
                 properties:
-                  evidenceId: {$ref: '#/components/schemas/Uuid'}
+                  evidenceId: { $ref: '#/components/schemas/Uuid' }
         '202':
           description: Delayed callback queued and any already due callbacks delivered
           content: *evidenceContent
-        '400': {$ref: '#/components/responses/CallbackError'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/CallbackError'}
+        '400': { $ref: '#/components/responses/CallbackError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/CallbackError' }
         '404':
           description: No debit exists, or the applications service returned 404 while delivering
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/EvidenceReceipt'}
+              schema: { $ref: '#/components/schemas/EvidenceReceipt' }
             text/plain:
-              schema: {const: Not Found}
-        '409': {$ref: '#/components/responses/CallbackError'}
-        default: {$ref: '#/components/responses/CallbackError'}
+              schema: { const: Not Found }
+        '409': { $ref: '#/components/responses/CallbackError' }
+        default: { $ref: '#/components/responses/CallbackError' }
   /clock/{intentId}/advance:
     servers: [*payment]
-    parameters: [{$ref: '#/components/parameters/IntentId'}]
+    parameters: [{ $ref: '#/components/parameters/IntentId' }]
     post:
       operationId: advancePaymentClock
       summary: Advance an intent's simulated clock and deliver callbacks now due
-      security: [{bearer: []}]
+      security: [{ bearer: [] }]
       x-required-role: operator
       requestBody:
         required: true
@@ -872,32 +904,32 @@ paths:
               additionalProperties: false
               required: [milliseconds]
               properties:
-                milliseconds: {type: integer, minimum: 0, maximum: 86400000}
+                milliseconds: { type: integer, minimum: 0, maximum: 86400000 }
       responses:
         '200':
           description: All due callbacks delivered, or none were due
           content:
             text/plain:
-              schema: {const: OK}
-        '400': {$ref: '#/components/responses/ClockError'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/ClockError'}
-        '404': {$ref: '#/components/responses/NotFoundText'}
-        '409': {$ref: '#/components/responses/ClockError'}
-        default: {$ref: '#/components/responses/ClockError'}
+              schema: { const: OK }
+        '400': { $ref: '#/components/responses/ClockError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ClockError' }
+        '404': { $ref: '#/components/responses/NotFoundText' }
+        '409': { $ref: '#/components/responses/ClockError' }
+        default: { $ref: '#/components/responses/ClockError' }
   /batches:
     servers: [*scanning]
     post:
       operationId: uploadScanningBatch
       summary: Encode sheets and create, resume, or complete a results upload
       description: Uses the caller's hub token and writes chunks up to 32 KiB. stopAfterBytes caps the requested upload offset, and a complete batch is submitted for ingestion.
-      security: [{bearer: []}]
+      security: [{ bearer: [] }]
       x-required-role: hub
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/ScanningBatch'}
+            schema: { $ref: '#/components/schemas/ScanningBatch' }
       responses:
         '200':
           description: Upload ID, starting offset, result offset, and total encoded size
@@ -907,43 +939,43 @@ paths:
                 type: object
                 required: [id, resumedFrom, received, size]
                 properties:
-                  id: {$ref: '#/components/schemas/Uuid'}
-                  resumedFrom: {$ref: '#/components/schemas/NonnegativeInteger'}
-                  received: {$ref: '#/components/schemas/NonnegativeInteger'}
-                  size: {$ref: '#/components/schemas/PositiveInteger'}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/NotFound'}
-        '409': {$ref: '#/components/responses/Conflict'}
-        '422': {$ref: '#/components/responses/Unprocessable'}
+                  id: { $ref: '#/components/schemas/Uuid' }
+                  resumedFrom: { $ref: '#/components/schemas/NonnegativeInteger' }
+                  received: { $ref: '#/components/schemas/NonnegativeInteger' }
+                  size: { $ref: '#/components/schemas/PositiveInteger' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
         default:
           description: Results intake error propagated at the upstream status, or a runtime failure
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/Error'}
+              schema: { $ref: '#/components/schemas/Error' }
   /faults:
     servers: &vendors [*sms, *whatsapp, *department]
     put:
       operationId: setVendorFaults
       summary: Replace fault settings for the selected vendor
       description: Offline mode rejects delivery submissions. Delay controls receipt visibility. Only SMS uses dropEvery, with zero disabling drops.
-      security: [{bearer: []}]
+      security: [{ bearer: [] }]
       x-required-role: operator
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/VendorFaults'}
+            schema: { $ref: '#/components/schemas/VendorFaults' }
       responses:
         '200':
           description: Stored fault settings
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/VendorFaults'}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
+              schema: { $ref: '#/components/schemas/VendorFaults' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /deliveries:
     servers: *vendors
     post:
@@ -954,16 +986,16 @@ paths:
         x-department-signature. An identical delivery ID and parsed payload can be
         repeated while the vendor is online. SMS limits new receipts to 100 per
         rolling second, and its drop fault records an unconfirmed receipt.
-      security: [{bearer: []}, {departmentSignature: []}]
+      security: [{ bearer: [] }, { departmentSignature: [] }]
       x-security-by-server:
-        'http://localhost:4203': {scheme: bearer, role: operator}
-        'http://localhost:4204': {scheme: bearer, role: operator}
-        'http://localhost:4205': {scheme: departmentSignature}
+        'http://localhost:4203': { scheme: bearer, role: operator }
+        'http://localhost:4204': { scheme: bearer, role: operator }
+        'http://localhost:4205': { scheme: departmentSignature }
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/VendorMessage'}
+            schema: { $ref: '#/components/schemas/VendorMessage' }
       responses:
         '202':
           description: Delivery accepted or identical receipt already present
@@ -973,27 +1005,27 @@ paths:
                 type: object
                 required: [id]
                 properties:
-                  id: {type: string}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '409': {$ref: '#/components/responses/Conflict'}
+                  id: { type: string }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '429':
           description: SMS throughput exceeded
           content: &errorContent
             application/json:
-              schema: {$ref: '#/components/schemas/Error'}
+              schema: { $ref: '#/components/schemas/Error' }
         '503':
           description: Selected vendor is configured offline
           content: *errorContent
   /deliveries/{id}:
     servers: *vendors
     parameters:
-      - {name: id, in: path, required: true, schema: {type: string}}
+      - { name: id, in: path, required: true, schema: { type: string } }
     get:
       operationId: getVendorDelivery
       summary: Read the receipt state as an operator on any vendor
-      security: [{bearer: []}]
+      security: [{ bearer: [] }]
       x-required-role: operator
       responses:
         '200':
@@ -1004,11 +1036,11 @@ paths:
                 type: object
                 required: [id, state]
                 properties:
-                  id: {type: string}
-                  state: {type: string, enum: [pending, delivered, unconfirmed]}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {$ref: '#/components/responses/Forbidden'}
-        '404': {$ref: '#/components/responses/NotFound'}
+                  id: { type: string }
+                  state: { type: string, enum: [pending, delivered, unconfirmed] }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
 components:
   securitySchemes:
     bearer:
@@ -1030,38 +1062,38 @@ components:
       name: examId
       in: path
       required: true
-      schema: {$ref: '#/components/schemas/Identifier'}
+      schema: { $ref: '#/components/schemas/Identifier' }
     ExaminationExam:
       name: examId
       in: path
       required: true
-      schema: {type: string, minLength: 1, maxLength: 128}
+      schema: { type: string, minLength: 1, maxLength: 128 }
     ResultsExam:
       name: examId
       in: path
       required: true
-      schema: {type: string, minLength: 1, maxLength: 150}
+      schema: { type: string, minLength: 1, maxLength: 150 }
     Candidate:
       name: candidateId
       in: path
       required: true
-      schema: {type: string}
+      schema: { type: string }
     UploadId:
       name: id
       in: path
       required: true
-      schema: {$ref: '#/components/schemas/Uuid'}
+      schema: { $ref: '#/components/schemas/Uuid' }
     IntentId:
       name: intentId
       in: path
       required: true
-      schema: {$ref: '#/components/schemas/Uuid'}
+      schema: { $ref: '#/components/schemas/Uuid' }
   responses:
     AcceptedText:
       description: Accepted
       content:
         text/plain:
-          schema: {const: Accepted}
+          schema: { const: Accepted }
     BadRequest:
       description: Validation failed or request JSON was malformed
       content: *errorContent
@@ -1075,7 +1107,7 @@ components:
       description: Invalid gateway signature
       content:
         text/plain:
-          schema: {const: Forbidden}
+          schema: { const: Forbidden }
     NotFound:
       description: Resource missing or unavailable to this caller
       content: *errorContent
@@ -1083,7 +1115,7 @@ components:
       description: Debit missing or downstream callback returned 404
       content:
         text/plain:
-          schema: {const: Not Found}
+          schema: { const: Not Found }
     Conflict:
       description: Request conflicts with persisted state
       content: *errorContent
@@ -1099,15 +1131,15 @@ components:
         application/json:
           schema:
             oneOf:
-              - {$ref: '#/components/schemas/Error'}
-              - {$ref: '#/components/schemas/EvidenceReceipt'}
+              - { $ref: '#/components/schemas/Error' }
+              - { $ref: '#/components/schemas/EvidenceReceipt' }
     ClockError:
       description: Local JSON error or downstream callback status with its standard HTTP reason text
       content:
         application/json:
-          schema: {$ref: '#/components/schemas/Error'}
+          schema: { $ref: '#/components/schemas/Error' }
         text/plain:
-          schema: {type: string}
+          schema: { type: string }
     Count:
       description: Count of matching or stored entries
       content:
@@ -1116,18 +1148,18 @@ components:
             type: object
             required: [count]
             properties:
-              count: {$ref: '#/components/schemas/NonnegativeInteger'}
+              count: { $ref: '#/components/schemas/NonnegativeInteger' }
     Application:
       description: Current application and fee intent
       content:
         application/json:
-          schema: {$ref: '#/components/schemas/Application'}
+          schema: { $ref: '#/components/schemas/Application' }
   schemas:
     Error:
       type: object
       required: [error]
       properties:
-        error: {type: string}
+        error: { type: string }
     Role:
       type: string
       enum: [candidate, operator, hub]
@@ -1159,34 +1191,49 @@ components:
       minItems: 3
       maxItems: 3
       uniqueItems: true
-      items: {$ref: '#/components/schemas/Identifier'}
+      items: { $ref: '#/components/schemas/Identifier' }
     ApplicationInput:
       type: object
       additionalProperties: false
       required: [examId, preferences, dob]
       properties:
-        examId: {$ref: '#/components/schemas/Identifier'}
-        preferences: {$ref: '#/components/schemas/Preferences'}
-        dob: {type: string, format: date}
-        accessible: {type: boolean, default: false}
-        scribe: {type: boolean, default: false}
-        photoBase64: {type: string, maxLength: 96000, contentEncoding: base64, description: Encoded PNG or JPEG photo.}
+        examId: { $ref: '#/components/schemas/Identifier' }
+        preferences: { $ref: '#/components/schemas/Preferences' }
+        dob: { type: string, format: date }
+        accessible: { type: boolean, default: false }
+        scribe: { type: boolean, default: false }
+        photoBase64:
+          { type: string, maxLength: 96000, contentEncoding: base64, description: Encoded PNG or JPEG photo. }
     Application:
       type: object
-      required: [examId, candidateId, appliedAt, preferences, accessible, scribe, dob, intentId, amountPaise, state, chargeId, evidenceCount]
+      required:
+        [
+          examId,
+          candidateId,
+          appliedAt,
+          preferences,
+          accessible,
+          scribe,
+          dob,
+          intentId,
+          amountPaise,
+          state,
+          chargeId,
+          evidenceCount,
+        ]
       properties:
-        examId: {$ref: '#/components/schemas/Identifier'}
-        candidateId: {type: string}
-        appliedAt: {$ref: '#/components/schemas/Timestamp'}
-        preferences: {$ref: '#/components/schemas/Preferences'}
-        accessible: {type: boolean}
-        scribe: {type: boolean}
-        dob: {type: string, format: date}
-        intentId: {$ref: '#/components/schemas/Uuid'}
-        amountPaise: {type: integer, enum: [0, 50000]}
-        state: {type: string, enum: [pending, paid, waived]}
-        chargeId: {type: [string, 'null'], format: uuid}
-        evidenceCount: {$ref: '#/components/schemas/NonnegativeInteger'}
+        examId: { $ref: '#/components/schemas/Identifier' }
+        candidateId: { type: string }
+        appliedAt: { $ref: '#/components/schemas/Timestamp' }
+        preferences: { $ref: '#/components/schemas/Preferences' }
+        accessible: { type: boolean }
+        scribe: { type: boolean }
+        dob: { type: string, format: date }
+        intentId: { $ref: '#/components/schemas/Uuid' }
+        amountPaise: { type: integer, enum: [0, 50000] }
+        state: { type: string, enum: [pending, paid, waived] }
+        chargeId: { type: [string, 'null'], format: uuid }
+        evidenceCount: { $ref: '#/components/schemas/NonnegativeInteger' }
     GatewayStatus:
       type: string
       enum: [pending, paid, failed]
@@ -1195,18 +1242,18 @@ components:
       additionalProperties: false
       required: [evidenceId, intentId, amountPaise, currency, status, chargeId, occurredAt]
       properties:
-        evidenceId: {$ref: '#/components/schemas/Uuid'}
-        intentId: {$ref: '#/components/schemas/Uuid'}
-        amountPaise: {const: 50000}
-        currency: {const: INR}
-        status: {$ref: '#/components/schemas/GatewayStatus'}
-        chargeId: {$ref: '#/components/schemas/Uuid'}
-        occurredAt: {$ref: '#/components/schemas/Timestamp'}
+        evidenceId: { $ref: '#/components/schemas/Uuid' }
+        intentId: { $ref: '#/components/schemas/Uuid' }
+        amountPaise: { const: 50000 }
+        currency: { const: INR }
+        status: { $ref: '#/components/schemas/GatewayStatus' }
+        chargeId: { $ref: '#/components/schemas/Uuid' }
+        occurredAt: { $ref: '#/components/schemas/Timestamp' }
     EvidenceReceipt:
       type: object
       required: [evidenceId]
       properties:
-        evidenceId: {$ref: '#/components/schemas/Uuid'}
+        evidenceId: { $ref: '#/components/schemas/Uuid' }
     PaymentLedger:
       type: object
       required: [debits, deliveries]
@@ -1218,70 +1265,75 @@ components:
             type: object
             required: [intent_id, charge_id, amount_paise, created_at]
             properties:
-              intent_id: {$ref: '#/components/schemas/Uuid'}
-              charge_id: {$ref: '#/components/schemas/Uuid'}
-              amount_paise: {const: 50000}
-              created_at: {$ref: '#/components/schemas/Timestamp'}
+              intent_id: { $ref: '#/components/schemas/Uuid' }
+              charge_id: { $ref: '#/components/schemas/Uuid' }
+              amount_paise: { const: 50000 }
+              created_at: { $ref: '#/components/schemas/Timestamp' }
         deliveries:
           type: array
           items:
             type: object
             required: [due_ms, delivered_ms]
             properties:
-              due_ms: {$ref: '#/components/schemas/NonnegativeInteger'}
-              delivered_ms: {type: [integer, 'null'], minimum: 0}
+              due_ms: { $ref: '#/components/schemas/NonnegativeInteger' }
+              delivered_ms: { type: [integer, 'null'], minimum: 0 }
     Seat:
       type: object
       required: [centre, district, shift, number, accessible, scribe]
       properties:
-        centre: {type: string, minLength: 1, maxLength: 128, description: Trimmed before validation.}
-        district: {type: string, minLength: 1, maxLength: 128, description: Trimmed before validation.}
-        shift: {$ref: '#/components/schemas/Shift'}
-        number: {$ref: '#/components/schemas/PositiveInteger'}
-        accessible: {type: boolean}
-        scribe: {type: boolean}
+        centre: { type: string, minLength: 1, maxLength: 128, description: Trimmed before validation. }
+        district: { type: string, minLength: 1, maxLength: 128, description: Trimmed before validation. }
+        shift: { $ref: '#/components/schemas/Shift' }
+        number: { $ref: '#/components/schemas/PositiveInteger' }
+        accessible: { type: boolean }
+        scribe: { type: boolean }
     Allocation:
       type: object
       required: [state, digest, shortage, replays, assignments]
       properties:
-        state: {type: string, enum: [queued, allocated, shortage]}
-        digest: {type: [string, 'null'], pattern: '^[a-f0-9]{64}$'}
-        shortage: {type: array, items: {type: string}, description: Candidate IDs without assignments in the attempted run.}
-        replays: {$ref: '#/components/schemas/NonnegativeInteger'}
+        state: { type: string, enum: [queued, allocated, shortage] }
+        digest: { type: [string, 'null'], pattern: '^[a-f0-9]{64}$' }
+        shortage:
+          {
+            type: array,
+            items: { type: string },
+            description: Candidate IDs without assignments in the attempted run.,
+          }
+        replays: { $ref: '#/components/schemas/NonnegativeInteger' }
         assignments:
           type: array
           items:
             type: object
             required: [candidateId, seat]
             properties:
-              candidateId: {type: string}
-              seat: {$ref: '#/components/schemas/Seat'}
+              candidateId: { type: string }
+              seat: { $ref: '#/components/schemas/Seat' }
     Card:
       type: object
       required: [candidateId, centre, shift, number, token, sha256, state]
       properties:
-        candidateId: {type: string}
-        centre: {type: string}
-        shift: {$ref: '#/components/schemas/Shift'}
-        number: {$ref: '#/components/schemas/PositiveInteger'}
-        token: {$ref: '#/components/schemas/Uuid'}
-        sha256: {type: [string, 'null'], pattern: '^[a-f0-9]{64}$'}
-        state: {type: string, enum: [pending, ready]}
+        candidateId: { type: string }
+        centre: { type: string }
+        shift: { $ref: '#/components/schemas/Shift' }
+        number: { $ref: '#/components/schemas/PositiveInteger' }
+        token: { $ref: '#/components/schemas/Uuid' }
+        sha256: { type: [string, 'null'], pattern: '^[a-f0-9]{64}$' }
+        state: { type: string, enum: [pending, ready] }
     AttendanceEntry:
       type: object
       required: [candidateId, shift, dob]
       properties:
-        candidateId: {type: string, minLength: 1, maxLength: 150}
-        shift: {$ref: '#/components/schemas/Shift'}
-        dob: {type: string, format: date}
+        candidateId: { type: string, minLength: 1, maxLength: 150 }
+        shift: { $ref: '#/components/schemas/Shift' }
+        dob: { type: string, format: date }
     Upload:
       type: object
       required: [id, size, received, state]
       properties:
-        id: {$ref: '#/components/schemas/Uuid'}
-        size: {$ref: '#/components/schemas/PositiveInteger'}
-        received: {$ref: '#/components/schemas/NonnegativeInteger'}
-        state: {type: string, enum: [open, queued, accepted, rejected]}
+        id: { $ref: '#/components/schemas/Uuid' }
+        size: { $ref: '#/components/schemas/PositiveInteger' }
+        received: { $ref: '#/components/schemas/NonnegativeInteger' }
+        state: { type: string, enum: [open, queued, accepted, rejected] }
     Paper:
       type: array
       minItems: 150
@@ -1289,7 +1341,7 @@ components:
       items:
         type: array
         maxItems: 4
-        items: {type: string, enum: [A, B, C, D]}
+        items: { type: string, enum: [A, B, C, D] }
     AnswerKey:
       type: object
       required: [shifts, reason, final]
@@ -1298,85 +1350,98 @@ components:
           type: object
           required: ['1', '2', '3']
           properties:
-            '1': {$ref: '#/components/schemas/Paper'}
-            '2': {$ref: '#/components/schemas/Paper'}
-            '3': {$ref: '#/components/schemas/Paper'}
-        reason: {type: string, minLength: 1, maxLength: 500, description: Trimmed before validation.}
-        final: {type: boolean}
+            '1': { $ref: '#/components/schemas/Paper' }
+            '2': { $ref: '#/components/schemas/Paper' }
+            '3': { $ref: '#/components/schemas/Paper' }
+        reason: { type: string, minLength: 1, maxLength: 500, description: Trimmed before validation. }
+        final: { type: boolean }
     Publication:
       type: object
       required: [version, at]
       properties:
-        version: {$ref: '#/components/schemas/PositiveInteger'}
-        at: {$ref: '#/components/schemas/Timestamp'}
+        version: { $ref: '#/components/schemas/PositiveInteger' }
+        at: { $ref: '#/components/schemas/Timestamp' }
     PublicationInput:
       allOf:
-        - {$ref: '#/components/schemas/Publication'}
+        - { $ref: '#/components/schemas/Publication' }
         - type: object
           required: [expectedCount]
           properties:
-            expectedCount: {$ref: '#/components/schemas/PositiveInteger'}
+            expectedCount: { $ref: '#/components/schemas/PositiveInteger' }
     Progress:
       type: object
       required: [candidates, sheets, conflicts, marks, scored, publication]
       properties:
-        candidates: {$ref: '#/components/schemas/NonnegativeInteger'}
-        sheets: {$ref: '#/components/schemas/NonnegativeInteger'}
-        conflicts: {$ref: '#/components/schemas/NonnegativeInteger'}
-        marks: {$ref: '#/components/schemas/NonnegativeInteger'}
-        scored: {type: array, items: {$ref: '#/components/schemas/PositiveInteger'}}
+        candidates: { $ref: '#/components/schemas/NonnegativeInteger' }
+        sheets: { $ref: '#/components/schemas/NonnegativeInteger' }
+        conflicts: { $ref: '#/components/schemas/NonnegativeInteger' }
+        marks: { $ref: '#/components/schemas/NonnegativeInteger' }
+        scored: { type: array, items: { $ref: '#/components/schemas/PositiveInteger' } }
         publication:
           anyOf:
-            - {$ref: '#/components/schemas/Publication'}
-            - {type: 'null'}
+            - { $ref: '#/components/schemas/Publication' }
+            - { type: 'null' }
     ScoreStats:
       type: object
       required: [mean, deviation]
       properties:
-        mean: {type: number}
-        deviation: {type: number, minimum: 0}
+        mean: { type: number }
+        deviation: { type: number, minimum: 0 }
     ScoreSummary:
       type: object
       required: [raw, normalised, rank]
       properties:
-        raw: {type: number}
-        normalised: {type: number}
-        rank: {$ref: '#/components/schemas/PositiveInteger'}
+        raw: { type: number }
+        normalised: { type: number }
+        rank: { $ref: '#/components/schemas/PositiveInteger' }
     ScoreChange:
       type: object
       required: [question, answer, before, after, previousMarks, marks]
       properties:
-        question: {type: integer, minimum: 1, maximum: 150}
-        answer: {type: string, enum: [A, B, C, D, '-']}
-        before: {type: array, maxItems: 4, items: {type: string, enum: [A, B, C, D]}}
-        after: {type: array, maxItems: 4, items: {type: string, enum: [A, B, C, D]}}
-        previousMarks: {type: number}
-        marks: {type: number}
+        question: { type: integer, minimum: 1, maximum: 150 }
+        answer: { type: string, enum: [A, B, C, D, '-'] }
+        before: { type: array, maxItems: 4, items: { type: string, enum: [A, B, C, D] } }
+        after: { type: array, maxItems: 4, items: { type: string, enum: [A, B, C, D] } }
+        previousMarks: { type: number }
+        marks: { type: number }
     Result:
       allOf:
-        - {$ref: '#/components/schemas/ScoreSummary'}
+        - { $ref: '#/components/schemas/ScoreSummary' }
         - type: object
-          required: [candidateId, shift, imageHash, wrong, shiftStats, overallStats, version, reason, changes, previous, normalisationVersion]
+          required:
+            [
+              candidateId,
+              shift,
+              imageHash,
+              wrong,
+              shiftStats,
+              overallStats,
+              version,
+              reason,
+              changes,
+              previous,
+              normalisationVersion,
+            ]
           properties:
-            candidateId: {type: string}
-            shift: {$ref: '#/components/schemas/Shift'}
-            imageHash: {$ref: '#/components/schemas/Sha256'}
-            wrong: {$ref: '#/components/schemas/NonnegativeInteger'}
-            shiftStats: {$ref: '#/components/schemas/ScoreStats'}
-            overallStats: {$ref: '#/components/schemas/ScoreStats'}
-            version: {$ref: '#/components/schemas/PositiveInteger'}
-            reason: {type: string}
-            changes: {type: array, items: {$ref: '#/components/schemas/ScoreChange'}}
+            candidateId: { type: string }
+            shift: { $ref: '#/components/schemas/Shift' }
+            imageHash: { $ref: '#/components/schemas/Sha256' }
+            wrong: { $ref: '#/components/schemas/NonnegativeInteger' }
+            shiftStats: { $ref: '#/components/schemas/ScoreStats' }
+            overallStats: { $ref: '#/components/schemas/ScoreStats' }
+            version: { $ref: '#/components/schemas/PositiveInteger' }
+            reason: { type: string }
+            changes: { type: array, items: { $ref: '#/components/schemas/ScoreChange' } }
             previous:
               anyOf:
-                - {$ref: '#/components/schemas/ScoreSummary'}
-                - {type: 'null'}
-            normalisationVersion: {type: string, example: population-zscore-v1/key-2}
+                - { $ref: '#/components/schemas/ScoreSummary' }
+                - { type: 'null' }
+            normalisationVersion: { type: string, example: population-zscore-v1/key-2 }
     ScanningBatch:
       type: object
       required: [examId, sheets]
       properties:
-        examId: {type: string, minLength: 1, maxLength: 150}
+        examId: { type: string, minLength: 1, maxLength: 150 }
         sheets:
           type: array
           minItems: 1
@@ -1385,21 +1450,26 @@ components:
             type: object
             required: [candidateId, answers]
             properties:
-              candidateId: {type: string, minLength: 1}
-              answers: {type: string, pattern: '^[ABCD-]{150}$', description: Use a hyphen for an unanswered question.}
-        stopAfterBytes: {$ref: '#/components/schemas/PositiveInteger'}
+              candidateId: { type: string, minLength: 1 }
+              answers:
+                {
+                  type: string,
+                  pattern: '^[ABCD-]{150}$',
+                  description: Use a hyphen for an unanswered question.,
+                }
+        stopAfterBytes: { $ref: '#/components/schemas/PositiveInteger' }
     VendorFaults:
       type: object
       required: [offline, dropEvery, delayMs]
       properties:
-        offline: {type: boolean}
-        dropEvery: {$ref: '#/components/schemas/NonnegativeInteger'}
-        delayMs: {type: integer, minimum: 0, maximum: 86400000}
+        offline: { type: boolean }
+        dropEvery: { $ref: '#/components/schemas/NonnegativeInteger' }
+        delayMs: { type: integer, minimum: 0, maximum: 86400000 }
     VendorMessage:
       type: object
       additionalProperties: false
       required: [id, recipient, revision]
       properties:
-        id: {type: string, minLength: 1, maxLength: 160}
-        recipient: {type: string, minLength: 1, maxLength: 160}
-        revision: {$ref: '#/components/schemas/PositiveInteger'}
+        id: { type: string, minLength: 1, maxLength: 160 }
+        recipient: { type: string, minLength: 1, maxLength: 160 }
+        revision: { $ref: '#/components/schemas/PositiveInteger' }

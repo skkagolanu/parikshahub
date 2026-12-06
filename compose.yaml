@@ -15,7 +15,7 @@ x-env: &env
   PAYMENT_URL: http://payment:4201
   SCANNING_URL: http://scanning:4202
   PUBLIC_EXAMS_URL: http://localhost:4102
-  ENABLE_FAULTS: "1"
+  ENABLE_FAULTS: '1'
   QUEUE_BINDINGS: '{"exam.allocation":["application.eligible","admissions.closed","allocation.requested","allocation.replay.requested"],"exam.cards":["seat.allocated"],"result-timeline":["publication.scheduled","scores.ready"],"result-eligibility":["seat.allocated","allocation.completed"],"result-ingestion":["scan.submitted"],"result-scoring":["key.submitted","scans.accepted","attendance.frozen"]}'
 x-app: &app
   pull_policy: never
@@ -23,32 +23,42 @@ x-app: &app
   init: true
   volumes: [keys:/keys:ro]
   depends_on:
-    postgres: {condition: service_healthy}
-    broker: {condition: service_healthy}
-    bucket: {condition: service_completed_successfully}
-    keys: {condition: service_completed_successfully}
+    postgres: { condition: service_healthy }
+    broker: { condition: service_healthy }
+    bucket: { condition: service_completed_successfully }
+    keys: { condition: service_completed_successfully }
   restart: on-failure
 services:
   keys:
     image: public.ecr.aws/docker/library/node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
-    command: ["node","-e","const fs=require('fs');for(const key of ['signing','payment','department'])if(!fs.existsSync('/keys/'+key))fs.writeFileSync('/keys/'+key,require('crypto').randomBytes(48).toString('hex'),{mode:0o400})"]
+    command:
+      [
+        'node',
+        '-e',
+        "const fs=require('fs');for(const key of ['signing','payment','department'])if(!fs.existsSync('/keys/'+key))fs.writeFileSync('/keys/'+key,require('crypto').randomBytes(48).toString('hex'),{mode:0o400})",
+      ]
     volumes: [keys:/keys]
   postgres:
     image: public.ecr.aws/docker/library/postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
-    environment: {POSTGRES_PASSWORD: bootstrap_local}
+    environment: { POSTGRES_PASSWORD: bootstrap_local }
     volumes: [postgres:/var/lib/postgresql, ./infra/databases.sql:/docker-entrypoint-initdb.d/roles.sql:ro]
-    healthcheck: {test: [CMD, pg_isready, -U, postgres], interval: 3s, timeout: 3s, retries: 30}
+    healthcheck: { test: [CMD, pg_isready, -U, postgres], interval: 3s, timeout: 3s, retries: 30 }
   broker:
     image: public.ecr.aws/docker/library/rabbitmq:4-alpine@sha256:c71e1fed771e837b535e8dc6f54f09b6048190b71e85003d02afc07e6542f0df
-    environment: {RABBITMQ_DEFAULT_USER: exam, RABBITMQ_DEFAULT_PASS: broker_local, RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "+S 2:2"}
+    environment:
+      {
+        RABBITMQ_DEFAULT_USER: exam,
+        RABBITMQ_DEFAULT_PASS: broker_local,
+        RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: '+S 2:2',
+      }
     hostname: broker
     volumes: [broker:/var/lib/rabbitmq]
-    healthcheck: {test: [CMD, rabbitmq-diagnostics, -q, ping], interval: 5s, timeout: 5s, retries: 30}
+    healthcheck: { test: [CMD, rabbitmq-diagnostics, -q, ping], interval: 5s, timeout: 5s, retries: 30 }
   cache:
     image: public.ecr.aws/docker/library/redis:8-alpine@sha256:87c61606a75b9881ae72965b6c1e3a6d676294877cad108035812c34b06b7434
   storage:
     image: ghcr.io/rustfs/rustfs@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
-    environment: {RUSTFS_ACCESS_KEY: localoperator, RUSTFS_SECRET_KEY: local-storage-only}
+    environment: { RUSTFS_ACCESS_KEY: localoperator, RUSTFS_SECRET_KEY: local-storage-only }
     volumes: [storage:/data]
   bucket:
     image: parikshahub-local:1
@@ -62,25 +72,25 @@ services:
     environment:
       <<: *env
       ROLE: api
-      PORT: "4101"
+      PORT: '4101'
       DATABASE_URL: postgres://applications:applications_local@postgres/applications
-    ports: ["127.0.0.1:4101:4101"]
+    ports: ['127.0.0.1:4101:4101']
   examinations:
     <<: *app
     command: [node, --import, tsx, services/examinations/main.ts]
     environment:
       <<: *env
       ROLE: api
-      PORT: "4102"
+      PORT: '4102'
       DATABASE_URL: postgres://examinations:examinations_local@postgres/examinations
-    ports: ["127.0.0.1:4102:4102"]
+    ports: ['127.0.0.1:4102:4102']
   allocation:
     <<: *app
     command: [node, --import, tsx, services/examinations/main.ts]
     environment:
       <<: *env
       ROLE: allocation
-      PORT: "4100"
+      PORT: '4100'
       DATABASE_URL: postgres://examinations:examinations_local@postgres/examinations
   cards:
     <<: *app
@@ -88,25 +98,25 @@ services:
     environment:
       <<: *env
       ROLE: cards
-      PORT: "4100"
+      PORT: '4100'
       DATABASE_URL: postgres://examinations:examinations_local@postgres/examinations
-    deploy: {replicas: 2}
+    deploy: { replicas: 2 }
   results:
     <<: *app
     command: [node, --import, tsx, services/results/main.ts]
     environment:
       <<: *env
       ROLE: api
-      PORT: "4103"
+      PORT: '4103'
       DATABASE_URL: postgres://results:results_local@postgres/results
-    ports: ["127.0.0.1:4103:4103"]
+    ports: ['127.0.0.1:4103:4103']
   ingestion:
     <<: *app
     command: [node, --import, tsx, services/results/main.ts]
     environment:
       <<: *env
       ROLE: ingestion
-      PORT: "4100"
+      PORT: '4100'
       DATABASE_URL: postgres://results:results_local@postgres/results
   scoring:
     <<: *app
@@ -114,7 +124,7 @@ services:
     environment:
       <<: *env
       ROLE: scoring
-      PORT: "4100"
+      PORT: '4100'
       DATABASE_URL: postgres://results:results_local@postgres/results
   payment:
     <<: *app
@@ -122,8 +132,8 @@ services:
     environment:
       <<: *env
       ROLE: api
-      PORT: "4201"
-    ports: ["127.0.0.1:4201:4201"]
+      PORT: '4201'
+    ports: ['127.0.0.1:4201:4201']
     volumes: [keys:/keys:ro, payment:/data/payment]
   scanning:
     <<: *app
@@ -131,8 +141,8 @@ services:
     environment:
       <<: *env
       ROLE: api
-      PORT: "4202"
-    ports: ["127.0.0.1:4202:4202"]
+      PORT: '4202'
+    ports: ['127.0.0.1:4202:4202']
   sms:
     <<: *app
     volumes: [keys:/keys:ro, sms:/data]
@@ -140,8 +150,8 @@ services:
     environment:
       <<: *env
       ROLE: sms
-      PORT: "4203"
-    ports: ["127.0.0.1:4203:4203"]
+      PORT: '4203'
+    ports: ['127.0.0.1:4203:4203']
   whatsapp:
     <<: *app
     volumes: [keys:/keys:ro, whatsapp:/data]
@@ -149,8 +159,8 @@ services:
     environment:
       <<: *env
       ROLE: whatsapp
-      PORT: "4204"
-    ports: ["127.0.0.1:4204:4204"]
+      PORT: '4204'
+    ports: ['127.0.0.1:4204:4204']
   department:
     <<: *app
     volumes: [keys:/keys:ro, department:/data]
@@ -158,17 +168,18 @@ services:
     environment:
       <<: *env
       ROLE: department
-      PORT: "4205"
-    ports: ["127.0.0.1:4205:4205"]
+      PORT: '4205'
+    ports: ['127.0.0.1:4205:4205']
   web:
     <<: *app
-    ports: ["127.0.0.1:5173:5173"]
+    ports: ['127.0.0.1:5173:5173']
     command: [pnpm, exec, vite, apps/web, --host, 0.0.0.0]
     environment: *env
   demo:
     <<: *app
-    restart: "on-failure:3"
-    depends_on: [applications, examinations, results, payment, scanning, scoring, allocation, ingestion, cards]
+    restart: 'on-failure:3'
+    depends_on:
+      [applications, examinations, results, payment, scanning, scoring, allocation, ingestion, cards]
     environment: *env
     command: [node, --import, tsx, tests/demo.ts]
   runner:
@@ -177,7 +188,7 @@ services:
     command: [pnpm, test]
     environment:
       <<: *env
-      LIVE_TESTS: "1"
+      LIVE_TESTS: '1'
 volumes:
   keys:
   postgres:

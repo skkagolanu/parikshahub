@@ -15,11 +15,11 @@ docker compose logs demo
 
 Open http://localhost:5173. The seed publishes exam `demo` after completing the workflow over the running services. You can sign in while the seed runs and refresh the relevant panel.
 
-| Role | Account | Local demo password |
-| --- | --- | --- |
-| Candidate | `demo-candidate` | `exam-demo` |
-| Operator | `operator` | `board-demo` |
-| Scanning hub | `hub` | `hub-demo` |
+| Role         | Account          | Local demo password |
+| ------------ | ---------------- | ------------------- |
+| Candidate    | `demo-candidate` | `exam-demo`         |
+| Operator     | `operator`       | `board-demo`        |
+| Scanning hub | `hub`            | `hub-demo`          |
 
 The hub uses `POST http://localhost:4202/session` with its role and password. The API descriptions include addresses and request bodies. The stack uses synthetic records and binds host ports to loopback.
 
@@ -28,6 +28,8 @@ The hub uses `POST http://localhost:4202/session` with its role and password. Th
 ```sh
 docker compose run --rm runner
 docker compose run --rm runner pnpm check
+docker compose run --rm runner pnpm lint
+docker compose run --rm runner pnpm format:check
 docker compose run --rm runner pnpm scenario 1 --seed 2026
 docker compose run --rm runner pnpm scenario 2 --seed 2026
 docker compose run --rm runner pnpm scenario 4 --seed 2026

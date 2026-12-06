@@ -44,8 +44,7 @@ const faults = z
 
 function findDebit(id: string) {
   return ledger.prepare('SELECT * FROM debits WHERE intent_id = ?').get(id) as
-    | { intent_id: string; charge_id: string; amount_paise: 50000; created_at: string }
-    | undefined
+    { intent_id: string; charge_id: string; amount_paise: 50000; created_at: string } | undefined
 }
 
 function latest(id: string, status: Observation['status'] = 'paid'): Observation | undefined {
@@ -80,7 +79,9 @@ function chargeOnce(id: string, amountPaise: number) {
       const delays = JSON.parse(String(configured?.delays ?? '[0]')) as number[]
       for (const delay of delays) scheduleCallback(id, delay, report)
     }
-    const lost = ledger.prepare('UPDATE faults SET lose_response=0 WHERE intent_id=? AND lose_response=1').run(id)
+    const lost = ledger
+      .prepare('UPDATE faults SET lose_response=0 WHERE intent_id=? AND lose_response=1')
+      .run(id)
     ledger.exec('COMMIT')
     return { report, lost: !!lost.changes }
   } catch (error) {

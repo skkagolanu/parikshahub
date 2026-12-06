@@ -34,19 +34,27 @@ function requirement(accessible: boolean, scribe: boolean): number {
 }
 
 export function allocate(applicants: Applicant[], seats: Seat[]) {
-  const candidates = [...applicants].sort((a, b) =>
-    Date.parse(a.appliedAt) - Date.parse(b.appliedAt) ||
-    compareText(a.appliedAt, b.appliedAt) || compareText(a.candidateId, b.candidateId))
-  const sortedSeats = [...seats].sort((a, b) =>
-    compareText(a.centre, b.centre) || a.shift - b.shift || a.number - b.number)
+  const candidates = [...applicants].sort(
+    (a, b) =>
+      Date.parse(a.appliedAt) - Date.parse(b.appliedAt) ||
+      compareText(a.appliedAt, b.appliedAt) ||
+      compareText(a.candidateId, b.candidateId),
+  )
+  const sortedSeats = [...seats].sort(
+    (a, b) => compareText(a.centre, b.centre) || a.shift - b.shift || a.number - b.number,
+  )
   const byDistrict = new Map<string, Seat[][]>()
   for (const seat of sortedSeats) {
     const buckets = byDistrict.get(seat.district) ?? [[], [], []]
     buckets[requirement(seat.accessible, seat.scribe)]!.push(seat)
     byDistrict.set(seat.district, buckets)
   }
-  const available = new Map(Array.from(byDistrict, ([district, buckets]) =>
-    [district, buckets.map(bucket => [...bucket].reverse())]))
+  const available = new Map(
+    Array.from(byDistrict, ([district, buckets]) => [
+      district,
+      buckets.map((bucket) => [...bucket].reverse()),
+    ]),
+  )
   const assigned = new Map<string, Seat>()
   const occupants = new Map<Seat, Applicant>()
   function place(candidate: Applicant, seat: Seat) {
@@ -70,7 +78,7 @@ export function allocate(applicants: Applicant[], seats: Seat[]) {
 
   function fillVacancy(start: Applicant): boolean {
     const queue = [start]
-    const arrivedVia = new Map<Applicant, {from: Applicant, seat: Seat}>()
+    const arrivedVia = new Map<Applicant, { from: Applicant; seat: Seat }>()
     const seenSeats = new Set<Seat>()
     for (let head = 0; head < queue.length; head++) {
       const candidate = queue[head]!
@@ -92,7 +100,7 @@ export function allocate(applicants: Applicant[], seats: Seat[]) {
               return true
             }
             if (occupant !== start && !arrivedVia.has(occupant)) {
-              arrivedVia.set(occupant, {from: candidate, seat})
+              arrivedVia.set(occupant, { from: candidate, seat })
               queue.push(occupant)
             }
           }
@@ -106,9 +114,20 @@ export function allocate(applicants: Applicant[], seats: Seat[]) {
     if (!assigned.has(candidate.candidateId)) fillVacancy(candidate)
   }
 
-  const assignments: Assignment[] = Array.from(assigned, ([candidateId, seat]) => ({ candidateId, seat }))
-    .sort((a, b) => compareText(a.candidateId, b.candidateId))
-  const digest = createHash('sha256').update(JSON.stringify(assignments.map(({candidateId, seat}) =>
-    [candidateId, seat.centre, seat.shift, seat.number]))).digest('hex')
-  return { assignments, digest, shortage: candidates.filter(c => !assigned.has(c.candidateId)).map(c => c.candidateId) }
+  const assignments: Assignment[] = Array.from(assigned, ([candidateId, seat]) => ({
+    candidateId,
+    seat,
+  })).sort((a, b) => compareText(a.candidateId, b.candidateId))
+  const digest = createHash('sha256')
+    .update(
+      JSON.stringify(
+        assignments.map(({ candidateId, seat }) => [candidateId, seat.centre, seat.shift, seat.number]),
+      ),
+    )
+    .digest('hex')
+  return {
+    assignments,
+    digest,
+    shortage: candidates.filter((c) => !assigned.has(c.candidateId)).map((c) => c.candidateId),
+  }
 }

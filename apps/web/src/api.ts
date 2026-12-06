@@ -79,7 +79,10 @@ export type Progress = {
 }
 
 export class ApiError extends Error {
-  constructor(public readonly status: number, message: string) {
+  constructor(
+    public readonly status: number,
+    message: string,
+  ) {
     super(message)
   }
 }
@@ -88,26 +91,33 @@ export function errorMessage(error: unknown) {
   return error instanceof ApiError ? error.message : 'Could not reach the service. Try again.'
 }
 
-async function request(path: string, options: {
-  token?: string
-  method?: 'POST'
-  body?: unknown
-  signal?: AbortSignal
-} = {}) {
+async function request(
+  path: string,
+  options: {
+    token?: string
+    method?: 'POST'
+    body?: unknown
+    signal?: AbortSignal
+  } = {},
+) {
   const { token, method, body, signal } = options
   const headers = new Headers()
   if (token) headers.set('Authorization', 'Bearer ' + token)
   if (body !== undefined) headers.set('Content-Type', 'application/json')
   const response = await fetch('/api/' + path, {
-    method, headers, signal, cache: 'no-store',
+    method,
+    headers,
+    signal,
+    cache: 'no-store',
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   if (response.ok) return response
 
   const data = await response.json().catch(() => null)
-  let message = response.status >= 500
-    ? 'The service could not complete the request. Try again.'
-    : 'The request could not be completed.'
+  let message =
+    response.status >= 500
+      ? 'The service could not complete the request. Try again.'
+      : 'The request could not be completed.'
   if (typeof data?.error === 'string') message = data.error
   else if (typeof data?.message === 'string') message = data.message
   if (token && response.status === 401) message = 'Your session has expired. Sign out and sign in again.'
@@ -126,16 +136,20 @@ export async function signIn(role: Role, password: string): Promise<Session> {
 export async function get<T>(path: string, token: string, signal: AbortSignal): Promise<T | null> {
   try {
     const response = await request(path, { token, signal })
-    return await response.json() as T
+    return (await response.json()) as T
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) return null
     throw error
   }
 }
 
-export async function postApplication(path: string, token: string, body?: ApplicationInput): Promise<Application> {
+export async function postApplication(
+  path: string,
+  token: string,
+  body?: ApplicationInput,
+): Promise<Application> {
   const response = await request(path, { token, method: 'POST', body })
-  return await response.json() as Application
+  return (await response.json()) as Application
 }
 
 export async function getPdf(path: string, token: string, signal: AbortSignal) {

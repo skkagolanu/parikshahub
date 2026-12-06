@@ -122,7 +122,8 @@ export async function run(seed: string) {
         let settled = false
         for (const action of actions) {
           if (action === 'pay' || action === 'lost') {
-            if (action === 'lost') await simulator('/faults/' + current.intentId, 'POST', { loseResponse: true })
+            if (action === 'lost')
+              await simulator('/faults/' + current.intentId, 'POST', { loseResponse: true })
             await api(item + '/pay', 'POST')
             debited = true
           } else if (action === 'query') {

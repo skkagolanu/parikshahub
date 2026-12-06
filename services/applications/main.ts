@@ -31,7 +31,9 @@ const portrait = await readFile(new URL('./demo-portrait.png', import.meta.url))
 const gateway = process.env.PAYMENT_URL ?? 'http://payment:4201'
 
 async function lockApplication(c: PoolClient, examId: string, candidateId: string) {
-  await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [JSON.stringify([examId, candidateId])])
+  await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
+    JSON.stringify([examId, candidateId]),
+  ])
 }
 
 async function findApplication(examId: string, candidateId: string) {
@@ -65,7 +67,7 @@ async function gatewayOperation(
 ) {
   const current = await findApplication(examId, candidateId)
   if (current.state === 'waived' || (route === 'charges' && current.state === 'paid')) return current
-  if (route === 'charges') await startPayment(examId,current.intentId)
+  if (route === 'charges') await startPayment(examId, current.intentId)
   const body =
     route === 'charges'
       ? { intentId: current.intentId, amountPaise: 50000, currency: 'INR' }
@@ -96,15 +98,19 @@ async function gatewayOperation(
 await migrate(await readFile(new URL('./schema.sql', import.meta.url), 'utf8'))
 await migrate(await readFile(new URL('./admissions.sql', import.meta.url), 'utf8'))
 await serve((app) => {
-  app.post('/exams/:examId/admissions/close',requireRole('operator'),async (req,res) => {
-    const result = await closeAdmissions(identifier.parse(req.params.examId),req.get('x-correlation-id') ?? randomUUID())
+  app.post('/exams/:examId/admissions/close', requireRole('operator'), async (req, res) => {
+    const result = await closeAdmissions(
+      identifier.parse(req.params.examId),
+      req.get('x-correlation-id') ?? randomUUID(),
+    )
     res.status(result.state === 'closing' ? 409 : 200).json(result)
   })
   app.put('/waivers/:examId/:candidateId', requireRole('operator'), async (req, res) => {
     const examId = identifier.parse(req.params.examId)
     const candidateId = identifier.parse(req.params.candidateId)
     await tx(async (c) => {
-      if (await admissionState(c,examId) !== 'open') throw new HttpError(409,'Admissions are closed to waivers')
+      if ((await admissionState(c, examId)) !== 'open')
+        throw new HttpError(409, 'Admissions are closed to waivers')
       await lockApplication(c, examId, candidateId)
       const existing = await c.query('SELECT state FROM fee_intents WHERE exam_id=$1 AND candidate_id=$2', [
         examId,
@@ -130,10 +136,12 @@ await serve((app) => {
         const png = bytes.length >= 24 && bytes.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'))
         if (png && (bytes.readUInt32BE(16) > 1024 || bytes.readUInt32BE(20) > 1024))
           throw new Error('Image dimensions exceed limit')
-        const decoded = png ? PNG.sync.read(bytes) : jpeg.decode(bytes, {maxResolutionInMP:1,maxMemoryUsageInMB:16})
+        const decoded = png
+          ? PNG.sync.read(bytes)
+          : jpeg.decode(bytes, { maxResolutionInMP: 1, maxMemoryUsageInMB: 16 })
         if (decoded.width < 1 || decoded.height < 1 || decoded.width > 1024 || decoded.height > 1024)
           throw new Error('Image dimensions exceed limit')
-        const image = new PNG({width:decoded.width,height:decoded.height})
+        const image = new PNG({ width: decoded.width, height: decoded.height })
         image.data = decoded.data
         photo = PNG.sync.write(image)
       } catch {
@@ -143,13 +151,21 @@ await serve((app) => {
     const photoKey = 'photos/' + createHash('sha256').update(photo).digest('hex')
     await putObject(photoKey, photo, 'image/png')
     const created = await tx(async (c) => {
-      const admissions = await admissionState(c,input.examId)
+      const admissions = await admissionState(c, input.examId)
       await lockApplication(c, input.examId, id)
       const record = await c.query(
         `INSERT INTO applications
         (exam_id,candidate_id,preferences,accessible,scribe,dob,photo_key) VALUES ($1,$2,$3,$4,$5,$6,$7)
         ON CONFLICT DO NOTHING RETURNING candidate_id`,
-        [input.examId, id, input.preferences, input.accessible || input.scribe, input.scribe, input.dob, photoKey],
+        [
+          input.examId,
+          id,
+          input.preferences,
+          input.accessible || input.scribe,
+          input.scribe,
+          input.dob,
+          photoKey,
+        ],
       )
       if (!record.rowCount) {
         const same = await c.query(
@@ -168,7 +184,7 @@ await serve((app) => {
         if (!same.rowCount) throw new HttpError(409, 'An application with different details already exists')
         return false
       }
-      if (admissions !== 'open') throw new HttpError(409,'Admissions are closed to new applications')
+      if (admissions !== 'open') throw new HttpError(409, 'Admissions are closed to new applications')
       const waiver = await c.query('SELECT 1 FROM fee_waivers WHERE exam_id=$1 AND candidate_id=$2', [
         input.examId,
         id,

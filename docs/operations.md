@@ -6,13 +6,13 @@ The assessment runs on one Linux host with Docker Compose. Only the frontend, AP
 
 The test host was a Ryzen 7 6800U with 13.33 GiB visible RAM. The local stack published an exam with 3,000 synthetic candidates across three shifts. The client ran in the Compose network and rotated authenticated lookups across all 3,000 IDs. Each stage used five seconds of closed-loop requests. The first stage started with a cold result cache, and later stages reused the same exam. No HTTP failures or incorrect candidate responses were observed.
 
-| Concurrent clients | Requests | Requests/s | p95 |
-| ---: | ---: | ---: | ---: |
-| 1 | 2,653 | 531 | 3.2 ms |
-| 8 | 9,649 | 1,929 | 6.5 ms |
-| 32 | 20,037 | 4,003 | 12.8 ms |
-| 96 | 24,860 | 4,965 | 30.8 ms |
-| 192 | 24,087 | 4,787 | 55.1 ms |
+| Concurrent clients | Requests | Requests/s |     p95 |
+| -----------------: | -------: | ---------: | ------: |
+|                  1 |    2,653 |        531 |  3.2 ms |
+|                  8 |    9,649 |      1,929 |  6.5 ms |
+|                 32 |   20,037 |      4,003 | 12.8 ms |
+|                 96 |   24,860 |      4,965 | 30.8 ms |
+|                192 |   24,087 |      4,787 | 55.1 ms |
 
 The local result read path reached its throughput knee between 96 and 192 clients. An instrumented repeat on a second 3,000-candidate exam used eight-second stages. At 96 and 192 clients it reached 4,336 and 4,434 requests/s with p95 of 36.2 and 61.9 ms and zero errors. During active samples, the Results process used about 82–93% of one logical CPU, PostgreSQL used 86–119%, the load generator used 92–131%, and Redis used 3–5%. This identifies the Node and PostgreSQL request path and the colocated load generator as the main CPU consumers. A separate generator and component-level timings are needed to isolate the first limit.
 

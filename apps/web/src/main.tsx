@@ -52,7 +52,9 @@ function SignInForm({ onSignIn }: { onSignIn: (session: Session) => void }) {
           <input name="password" type="password" autoComplete="current-password" required readOnly={busy} />
         </label>
         <div role="alert">{error && <p className="error">{error}</p>}</div>
-        <button type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        <button type="submit" disabled={busy}>
+          {busy ? 'Signing in…' : 'Sign in'}
+        </button>
       </form>
     </main>
   )
@@ -68,7 +70,9 @@ function Workspace({ session }: { session: Session }) {
     event.preventDefault()
     const id = String(new FormData(event.currentTarget).get('examId')).trim()
     if (!/^[a-zA-Z0-9_.-]{1,128}$/.test(id) || id === '.' || id === '..') {
-      setError('Enter an exam ID using letters, numbers, hyphens, underscores, or periods. A single or double period is reserved.')
+      setError(
+        'Enter an exam ID using letters, numbers, hyphens, underscores, or periods. A single or double period is reserved.',
+      )
       examInput.current?.focus()
       return
     }
@@ -84,20 +88,38 @@ function Workspace({ session }: { session: Session }) {
         <form className="exam-picker" aria-label="Open an exam" onSubmit={openExam}>
           <label className="field">
             Exam ID
-            <input name="examId" defaultValue="demo" ref={examInput} required maxLength={128} autoComplete="off" spellCheck={false}
-              autoCapitalize="none" aria-invalid={!!error} aria-describedby={error ? 'exam-error' : undefined}
-              onChange={() => setError('')} />
+            <input
+              name="examId"
+              defaultValue="demo"
+              ref={examInput}
+              required
+              maxLength={128}
+              autoComplete="off"
+              spellCheck={false}
+              autoCapitalize="none"
+              aria-invalid={!!error}
+              aria-describedby={error ? 'exam-error' : undefined}
+              onChange={() => setError('')}
+            />
           </label>
           <button type="submit">Open exam</button>
-          {error && <p className="error" id="exam-error" role="alert">{error}</p>}
+          {error && (
+            <p className="error" id="exam-error" role="alert">
+              {error}
+            </p>
+          )}
         </form>
       </div>
       {examId && (
         <div className="workspace-layout">
           <nav className="exam-nav" aria-label="Exam sections">
-            <ul>{navigation[session.role].map(({ id, label }) => (
-              <li key={id}><a href={'#' + id}>{label}</a></li>
-            ))}</ul>
+            <ul>
+              {navigation[session.role].map(({ id, label }) => (
+                <li key={id}>
+                  <a href={'#' + id}>{label}</a>
+                </li>
+              ))}
+            </ul>
           </nav>
           <div className="panels" key={examId}>
             {candidate ? (
@@ -126,14 +148,20 @@ function App() {
 
   return (
     <>
-      <a className="skip-link" href="#main-content">Skip to main content</a>
+      <a className="skip-link" href="#main-content">
+        Skip to main content
+      </a>
       <header className="site-header">
         <div className="shell header-content">
           <span className="wordmark">ParikshaHub</span>
           {session && (
             <div className="account">
-              <span>{roleLabel[session.role]} · {session.actor}</span>
-              <button className="secondary" type="button" onClick={() => setSession(null)}>Sign out</button>
+              <span>
+                {roleLabel[session.role]} · {session.actor}
+              </span>
+              <button className="secondary" type="button" onClick={() => setSession(null)}>
+                Sign out
+              </button>
             </div>
           )}
         </div>
@@ -143,4 +171,8 @@ function App() {
   )
 }
 
-createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+)

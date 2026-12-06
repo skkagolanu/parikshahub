@@ -82,7 +82,9 @@ it('recovers a debit and its scheduled callbacks after the gateway is killed', a
         body: JSON.stringify(body),
       })
     await startGateway()
-    expect((await post('/faults/' + id, { loseResponse: true, callbackDelaysMs: [20, 3600020] })).ok).toBe(true)
+    expect((await post('/faults/' + id, { loseResponse: true, callbackDelaysMs: [20, 3600020] })).ok).toBe(
+      true,
+    )
     await expect(pay()).rejects.toThrow()
     await stopGateway()
     await startGateway()

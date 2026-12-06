@@ -11,7 +11,7 @@ import pg, { type PoolClient } from 'pg'
 import { ZodError } from 'zod'
 
 type Actor = { id: string; role: string }
-type Event = { id: string; type: string; payload: any; correlationId: string }
+type Event = { id: string; type: string; payload: Record<string, unknown>; correlationId: string }
 type Handler = (client: PoolClient, event: Event) => Promise<void>
 type Broker = {
   channel: ConfirmChannel
@@ -30,10 +30,13 @@ const retryDelays = [500, 1_000, 2_000, 4_000]
 const pollInterval = 250
 
 export const db = new pg.Pool({ connectionString: process.env.DATABASE_URL })
-db.on('error', error => console.error('PostgreSQL idle client failed', error.message))
+db.on('error', (error) => console.error('PostgreSQL idle client failed', error.message))
 
 export class HttpError extends Error {
-  constructor(public readonly status: number, message: string) {
+  constructor(
+    public readonly status: number,
+    message: string,
+  ) {
     super(message)
     this.name = 'HttpError'
   }
@@ -79,7 +82,7 @@ export async function emit(
 
 export async function migrate(migration: string): Promise<void> {
   const digest = createHash('sha256').update(migration).digest('hex')
-  await tx(async client => {
+  await tx(async (client) => {
     const database = drizzle(client)
     await database.execute(sql`SELECT pg_advisory_xact_lock(1743602992, 1)`)
     await database.execute(sql`
@@ -108,7 +111,9 @@ export async function migrate(migration: string): Promise<void> {
         PRIMARY KEY (queue, event_id)
       );
     `)
-    const applied = await database.execute(sql`SELECT digest FROM runtime_migrations WHERE digest = ${digest}`)
+    const applied = await database.execute(
+      sql`SELECT digest FROM runtime_migrations WHERE digest = ${digest}`,
+    )
     if (applied.rows.length) return
     if (migration.trim()) await database.execute(sql.raw(migration))
     await database.execute(sql`INSERT INTO runtime_migrations (digest) VALUES (${digest})`)
@@ -128,11 +133,13 @@ function sameBytes(left: Buffer, right: Buffer): boolean {
 }
 
 export function demoToken(role: string, id: string): string {
-  const body = Buffer.from(JSON.stringify({
-    id,
-    role,
-    exp: Math.floor(Date.now() / 1_000) + 3_600,
-  })).toString('base64url')
+  const body = Buffer.from(
+    JSON.stringify({
+      id,
+      role,
+      exp: Math.floor(Date.now() / 1_000) + 3_600,
+    }),
+  ).toString('base64url')
   return `${body}.${signature(body).toString('base64url')}`
 }
 
@@ -143,9 +150,14 @@ export function actor(req: Request): Actor {
     if (sameBytes(Buffer.from(mac), Buffer.from(signature(body).toString('base64url')))) {
       try {
         const claims = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'))
-        if (typeof claims?.id === 'string' && claims.id &&
-            typeof claims.role === 'string' && claims.role &&
-            Number.isSafeInteger(claims.exp) && claims.exp > Math.floor(Date.now() / 1_000)) {
+        if (
+          typeof claims?.id === 'string' &&
+          claims.id &&
+          typeof claims.role === 'string' &&
+          claims.role &&
+          Number.isSafeInteger(claims.exp) &&
+          claims.exp > Math.floor(Date.now() / 1_000)
+        ) {
           return { id: claims.id, role: claims.role }
         }
       } catch {
@@ -180,12 +192,21 @@ export async function serve(register: (app: Express) => void) {
     const { role, id, password } = req.body ?? {}
     const accountRole = role ?? [...demoAccounts].find(([, accountId]) => accountId === id)?.[0]
     const accountId = demoAccounts.get(accountRole)
-    const expected = accountRole === 'candidate' ? process.env.DEMO_PASSWORD :
-      accountRole === 'operator' ? process.env.OPERATOR_PASSWORD :
-      accountRole === 'hub' ? process.env.HUB_PASSWORD : undefined
-    if (!accountId || (id !== undefined && id !== accountId) ||
-        typeof password !== 'string' || !expected ||
-        !sameBytes(Buffer.from(password), Buffer.from(expected))) {
+    const expected =
+      accountRole === 'candidate'
+        ? process.env.DEMO_PASSWORD
+        : accountRole === 'operator'
+          ? process.env.OPERATOR_PASSWORD
+          : accountRole === 'hub'
+            ? process.env.HUB_PASSWORD
+            : undefined
+    if (
+      !accountId ||
+      (id !== undefined && id !== accountId) ||
+      typeof password !== 'string' ||
+      !expected ||
+      !sameBytes(Buffer.from(password), Buffer.from(expected))
+    ) {
       throw new HttpError(401, 'Invalid demo credentials')
     }
     res.set('cache-control', 'no-store')
@@ -200,7 +221,8 @@ export async function serve(register: (app: Express) => void) {
       return
     }
     if (!(error instanceof HttpError)) console.error('HTTP request failed', error)
-    res.status(error instanceof HttpError ? error.status : 500)
+    res
+      .status(error instanceof HttpError ? error.status : 500)
       .json({ error: error instanceof HttpError ? error.message : 'Internal server error' })
   }
   app.use(handleError)
@@ -221,8 +243,11 @@ function queueBindings(): [string, string[]][] {
     throw new Error('QUEUE_BINDINGS must map queue names to arrays of event types')
   }
   return Object.entries(bindings).map(([queue, types]) => {
-    if (!queue || !Array.isArray(types) ||
-        !types.every(type => typeof type === 'string' && type.length > 0)) {
+    if (
+      !queue ||
+      !Array.isArray(types) ||
+      !types.every((type) => typeof type === 'string' && type.length > 0)
+    ) {
       throw new Error('QUEUE_BINDINGS must map queue names to arrays of event types')
     }
     return [queue, types]
@@ -278,12 +303,18 @@ function publish(broker: Broker, exchange: string, key: string, content: Buffer,
     signal.addEventListener('abort', onAbort, { once: true })
     channel.on('return', onReturn)
     try {
-      channel.publish(exchange, key, content, {
-        ...metadata,
-        headers: { ...metadata.headers, 'runtime-publication-id': publicationId },
-        mandatory: true,
-        persistent: true,
-      }, finish)
+      channel.publish(
+        exchange,
+        key,
+        content,
+        {
+          ...metadata,
+          headers: { ...metadata.headers, 'runtime-publication-id': publicationId },
+          mandatory: true,
+          persistent: true,
+        },
+        finish,
+      )
     } catch (error) {
       finish(error)
     }
@@ -297,8 +328,10 @@ async function relay() {
     let broker: Broker | undefined
     try {
       for (let i = 0; i < 32; i++) {
-        const more = await tx(async client => {
-          const { rows: [event] } = await client.query<Event & { attempts: number }>(`
+        const more = await tx(async (client) => {
+          const {
+            rows: [event],
+          } = await client.query<Event & { attempts: number }>(`
             SELECT id, type, payload, correlation_id AS "correlationId", attempts
             FROM runtime_outbox
             WHERE published_at IS NULL AND next_attempt_at <= clock_timestamp()
@@ -308,25 +341,36 @@ async function relay() {
           if (!event) return false
           const { attempts, ...envelope } = event
           try {
-            broker ??= await openBroker(async channel => {
+            broker ??= await openBroker(async (channel) => {
               for (const [queue, types] of queueBindings()) await bindQueue(channel, queue, types)
             })
-            await publish(broker, eventExchange, event.type, Buffer.from(JSON.stringify({version:1,...envelope})), {
-              contentType: 'application/json',
-              messageId: event.id,
-              correlationId: event.correlationId,
-              type: event.type,
-            })
+            await publish(
+              broker,
+              eventExchange,
+              event.type,
+              Buffer.from(JSON.stringify({ version: 1, ...envelope })),
+              {
+                contentType: 'application/json',
+                messageId: event.id,
+                correlationId: event.correlationId,
+                type: event.type,
+              },
+            )
           } catch (error) {
             console.error('Outbox publish failed', event.id, error instanceof Error ? error.message : error)
-            await client.query(`
+            await client.query(
+              `
               UPDATE runtime_outbox
               SET attempts = attempts + 1, next_attempt_at = clock_timestamp() + $2 * interval '1 millisecond'
               WHERE id = $1
-            `, [event.id, Math.min(30_000, 500 * 2 ** Math.min(attempts, 6))])
+            `,
+              [event.id, Math.min(30_000, 500 * 2 ** Math.min(attempts, 6))],
+            )
             return false
           }
-          await client.query('UPDATE runtime_outbox SET published_at = clock_timestamp() WHERE id = $1', [event.id])
+          await client.query('UPDATE runtime_outbox SET published_at = clock_timestamp() WHERE id = $1', [
+            event.id,
+          ])
           return true
         })
         if (!more) break
@@ -342,22 +386,33 @@ async function relay() {
 
 function decodeEvent(message: ConsumeMessage): Event {
   const event = JSON.parse(message.content.toString('utf8'))
-  if ((event?.version ?? 1) !== 1 || typeof event?.id !== 'string' || !event.id || typeof event.type !== 'string' ||
-      typeof event.correlationId !== 'string' || !Object.hasOwn(event, 'payload')) {
+  if (
+    (event?.version ?? 1) !== 1 ||
+    typeof event?.id !== 'string' ||
+    !event.id ||
+    typeof event.type !== 'string' ||
+    typeof event.correlationId !== 'string' ||
+    !Object.hasOwn(event, 'payload')
+  ) {
     throw new Error('Invalid event envelope')
   }
   return event
 }
 
 async function deliver(
-  broker: Broker, queue: string, types: string[], handler: Handler, message: ConsumeMessage,
+  broker: Broker,
+  queue: string,
+  types: string[],
+  handler: Handler,
+  message: ConsumeMessage,
 ) {
-  const deadLetter = () => publish(broker, '', `${queue}.dead`, message.content, {
-    contentType: message.properties.contentType,
-    messageId: message.properties.messageId,
-    correlationId: message.properties.correlationId,
-    type: message.properties.type,
-  })
+  const deadLetter = () =>
+    publish(broker, '', `${queue}.dead`, message.content, {
+      contentType: message.properties.contentType,
+      messageId: message.properties.messageId,
+      correlationId: message.properties.correlationId,
+      type: message.properties.type,
+    })
   let event: Event
   try {
     event = decodeEvent(message)
@@ -369,16 +424,25 @@ async function deliver(
   }
 
   while (!broker.signal.aborted) {
-    const wait = await tx(async client => {
-      await client.query('INSERT INTO runtime_inbox (queue, event_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
-        [queue, event.id])
-      const { rows: [entry] } = await client.query<{
-        processed_at: Date | null; attempts: number; wait_ms: number
-      }>(`
+    const wait = await tx(async (client) => {
+      await client.query(
+        'INSERT INTO runtime_inbox (queue, event_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+        [queue, event.id],
+      )
+      const {
+        rows: [entry],
+      } = await client.query<{
+        processed_at: Date | null
+        attempts: number
+        wait_ms: number
+      }>(
+        `
         SELECT processed_at, attempts,
           GREATEST(0, ceil(extract(epoch FROM next_attempt_at - clock_timestamp()) * 1000))::integer AS wait_ms
         FROM runtime_inbox WHERE queue = $1 AND event_id = $2 FOR UPDATE
-      `, [queue, event.id])
+      `,
+        [queue, event.id],
+      )
       if (entry.processed_at) return 0
       if (entry.wait_ms > 0) return entry.wait_ms
       broker.signal.throwIfAborted()
@@ -391,12 +455,20 @@ async function deliver(
         } catch (error) {
           await client.query('ROLLBACK TO SAVEPOINT runtime_handler')
           const backoff = retryDelays[entry.attempts] ?? 0
-          await client.query(`
+          await client.query(
+            `
             UPDATE runtime_inbox
             SET attempts = attempts + 1, next_attempt_at = clock_timestamp() + $3 * interval '1 millisecond'
             WHERE queue = $1 AND event_id = $2
-          `, [queue, event.id, backoff])
-          console.error('Event handler failed', queue, event.id, error instanceof Error ? error.message : error)
+          `,
+            [queue, event.id, backoff],
+          )
+          console.error(
+            'Event handler failed',
+            queue,
+            event.id,
+            error instanceof Error ? error.message : error,
+          )
           return Math.max(backoff, 1)
         }
         await client.query('RELEASE SAVEPOINT runtime_handler')
@@ -416,7 +488,7 @@ async function deliver(
 }
 
 export function consume(queue: string, types: string[], handler: Handler): Promise<void> {
-  return new Promise(resolve => {
+  return new Promise((resolve) => {
     void runConsumer(queue, [...types], handler, resolve)
   })
 }
@@ -425,7 +497,7 @@ async function runConsumer(queue: string, types: string[], handler: Handler, rea
   for (;;) {
     let broker: Broker | undefined
     try {
-      const active = await openBroker(async channel => {
+      const active = await openBroker(async (channel) => {
         await bindQueue(channel, queue, types)
         await channel.assertQueue(`${queue}.dead`, { durable: true })
         await channel.prefetch(8)
@@ -437,13 +509,19 @@ async function runConsumer(queue: string, types: string[], handler: Handler, rea
           return
         }
         active.signal.addEventListener('abort', () => reject(active.signal.reason), { once: true })
-        void active.channel.consume(queue, message => {
-          if (!message) {
-            resolve()
-            return
-          }
-          void deliver(active, queue, types, handler, message).catch(reject)
-        }, { noAck: false }).then(ready, reject)
+        void active.channel
+          .consume(
+            queue,
+            (message) => {
+              if (!message) {
+                resolve()
+                return
+              }
+              void deliver(active, queue, types, handler, message).catch(reject)
+            },
+            { noAck: false },
+          )
+          .then(ready, reject)
       })
     } catch (error) {
       console.error('Consumer disconnected', queue, error instanceof Error ? error.message : error)
@@ -471,7 +549,9 @@ function storage() {
 
 export async function putObject(key: string, buffer: Buffer, contentType: string): Promise<void> {
   const { client, bucket } = storage()
-  await client.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: buffer, ContentType: contentType }))
+  await client.send(
+    new PutObjectCommand({ Bucket: bucket, Key: key, Body: buffer, ContentType: contentType }),
+  )
 }
 
 export async function getObject(key: string): Promise<Buffer> {

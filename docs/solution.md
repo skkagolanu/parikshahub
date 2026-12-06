@@ -41,26 +41,26 @@ flowchart LR
 
 ## Scenario coverage
 
-| # | Scenario | Coverage |
-| --- | --- | --- |
-| 1 | Payment timeout and late duplicate | Automated live scenario |
-| 2 | Deterministic allocation | Automated live scenario |
-| 3 | Centre cancellation | Expansion |
-| 4 | Card worker failure | Automated live scenario |
-| 5 | Priority photo regeneration | Expansion |
-| 6 | Concurrent card downloads | Basic download and status available. Dedicated scenario pending |
-| 7 | Interrupted and duplicate scans | Automated live scenario |
-| 8 | Manual sheet review | Expansion |
-| 9 | Objection fees and refunds | Expansion |
-| 10 | Revised key and normalisation | Automated live scenario |
-| 11 | Scoring worker crash | Consumer recovery available. Dedicated scenario pending |
-| 12 | Peak publication and lookup | Scheduled publication and scaled load test. Dedicated scenario pending |
-| 13 | Notification fallback | Vendor simulation only |
-| 14 | Published correction | Expansion |
-| 15 | Offline attendance | Expansion |
-| 16 | Corrupt scan | Invalid batches are recorded. Alert workflow pending |
-| 17 | Mixed event versions | Versioned envelope with compatibility for the original unversioned shape. Mixed-version rollout pending |
-| 18 | Merit reconstruction | Historical inputs and marks retained. Reconstruction runner pending |
+| #   | Scenario                           | Coverage                                                                                                |
+| --- | ---------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| 1   | Payment timeout and late duplicate | Automated live scenario                                                                                 |
+| 2   | Deterministic allocation           | Automated live scenario                                                                                 |
+| 3   | Centre cancellation                | Expansion                                                                                               |
+| 4   | Card worker failure                | Automated live scenario                                                                                 |
+| 5   | Priority photo regeneration        | Expansion                                                                                               |
+| 6   | Concurrent card downloads          | Basic download and status available. Dedicated scenario pending                                         |
+| 7   | Interrupted and duplicate scans    | Automated live scenario                                                                                 |
+| 8   | Manual sheet review                | Expansion                                                                                               |
+| 9   | Objection fees and refunds         | Expansion                                                                                               |
+| 10  | Revised key and normalisation      | Automated live scenario                                                                                 |
+| 11  | Scoring worker crash               | Consumer recovery available. Dedicated scenario pending                                                 |
+| 12  | Peak publication and lookup        | Scheduled publication and scaled load test. Dedicated scenario pending                                  |
+| 13  | Notification fallback              | Vendor simulation only                                                                                  |
+| 14  | Published correction               | Expansion                                                                                               |
+| 15  | Offline attendance                 | Expansion                                                                                               |
+| 16  | Corrupt scan                       | Invalid batches are recorded. Alert workflow pending                                                    |
+| 17  | Mixed event versions               | Versioned envelope with compatibility for the original unversioned shape. Mixed-version rollout pending |
+| 18  | Merit reconstruction               | Historical inputs and marks retained. Reconstruction runner pending                                     |
 
 ## AI use and checks
 

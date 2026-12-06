@@ -32,7 +32,10 @@ export async function observe(
     )
     const intent = result.rows[0]
     if (!intent) throw new HttpError(404, 'Payment intent not found')
-    if (intent.amount_paise !== report.amountPaise || (intent.charge_id && intent.charge_id !== report.chargeId)) {
+    if (
+      intent.amount_paise !== report.amountPaise ||
+      (intent.charge_id && intent.charge_id !== report.chargeId)
+    ) {
       throw new HttpError(409, 'Gateway evidence conflicts with fee intent')
     }
     const inserted = await client.query(
@@ -51,7 +54,8 @@ export async function observe(
       return
     }
     if (intent.state === 'pending' && report.status === 'paid') {
-      if (await admissionState(client,intent.exam_id) === 'closed') throw new HttpError(409,'Admissions already closed')
+      if ((await admissionState(client, intent.exam_id)) === 'closed')
+        throw new HttpError(409, 'Admissions already closed')
       await client.query("UPDATE fee_intents SET state='paid',charge_id=$2 WHERE id=$1", [
         report.intentId,
         report.chargeId,
