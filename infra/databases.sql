@@ -1,0 +1,10 @@
+CREATE ROLE applications LOGIN PASSWORD 'applications_local';
+CREATE ROLE examinations LOGIN PASSWORD 'examinations_local';
+CREATE ROLE results LOGIN PASSWORD 'results_local';
+CREATE DATABASE applications OWNER applications;
+CREATE DATABASE examinations OWNER examinations;
+CREATE DATABASE results OWNER results;
+REVOKE CONNECT ON DATABASE applications, examinations, results FROM PUBLIC;
+GRANT CONNECT ON DATABASE applications TO applications;
+GRANT CONNECT ON DATABASE examinations TO examinations;
+GRANT CONNECT ON DATABASE results TO results;

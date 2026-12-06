@@ -1,0 +1,185 @@
+name: parikshahub
+x-env: &env
+  BROKER_URL: amqp://exam:broker_local@broker:5672
+  REDIS_URL: redis://cache:6379
+  S3_ENDPOINT: http://storage:9000
+  S3_BUCKET: exams
+  S3_ACCESS_KEY: localoperator
+  S3_SECRET_KEY: local-storage-only
+  DEMO_PASSWORD: exam-demo
+  APPLICATIONS_URL: http://applications:4101
+  EXAMINATIONS_URL: http://examinations:4102
+  RESULTS_URL: http://results:4103
+  PAYMENT_URL: http://payment:4201
+  SCANNING_URL: http://scanning:4202
+  PUBLIC_EXAMS_URL: http://localhost:4102
+  ENABLE_FAULTS: "1"
+  QUEUE_BINDINGS: '{"exam.allocation":["application.eligible","allocation.requested"],"exam.cards":["seat.allocated"],"result-eligibility":["seat.allocated"],"result-ingestion":["scan.submitted"],"result-scoring":["key.submitted","scans.accepted","attendance.frozen"]}'
+x-app: &app
+  build: .
+  image: parikshahub-local:1
+  init: true
+  volumes: [keys:/keys:ro]
+  depends_on:
+    postgres: {condition: service_healthy}
+    broker: {condition: service_healthy}
+    bucket: {condition: service_completed_successfully}
+    keys: {condition: service_completed_successfully}
+  restart: on-failure
+services:
+  keys:
+    image: public.ecr.aws/docker/library/node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
+    command: ["node","-e","const fs=require('fs');for(const key of ['signing','payment','department'])if(!fs.existsSync('/keys/'+key))fs.writeFileSync('/keys/'+key,require('crypto').randomBytes(48).toString('hex'),{mode:0o400})"]
+    volumes: [keys:/keys]
+  postgres:
+    image: public.ecr.aws/docker/library/postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+    environment: {POSTGRES_PASSWORD: bootstrap_local}
+    volumes: [postgres:/var/lib/postgresql, ./infra/databases.sql:/docker-entrypoint-initdb.d/roles.sql:ro]
+    healthcheck: {test: [CMD, pg_isready, -U, postgres], interval: 3s, timeout: 3s, retries: 30}
+  broker:
+    image: public.ecr.aws/docker/library/rabbitmq:4-alpine@sha256:c71e1fed771e837b535e8dc6f54f09b6048190b71e85003d02afc07e6542f0df
+    environment: {RABBITMQ_DEFAULT_USER: exam, RABBITMQ_DEFAULT_PASS: broker_local, RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "+S 2:2"}
+    hostname: broker
+    volumes: [broker:/var/lib/rabbitmq]
+    healthcheck: {test: [CMD, rabbitmq-diagnostics, -q, ping], interval: 5s, timeout: 5s, retries: 30}
+  cache:
+    image: public.ecr.aws/docker/library/redis:8-alpine@sha256:87c61606a75b9881ae72965b6c1e3a6d676294877cad108035812c34b06b7434
+  storage:
+    image: ghcr.io/rustfs/rustfs:latest
+    environment: {RUSTFS_ACCESS_KEY: localoperator, RUSTFS_SECRET_KEY: local-storage-only}
+    volumes: [storage:/data]
+  bucket:
+    image: parikshahub-local:1
+    build: .
+    depends_on: [storage]
+    environment: *env
+    command: [node, infra/bucket.mjs]
+  applications:
+    <<: *app
+    command: [node, --import, tsx, services/applications/main.ts]
+    environment:
+      <<: *env
+      ROLE: api
+      PORT: "4101"
+      DATABASE_URL: postgres://applications:applications_local@postgres/applications
+    ports: ["127.0.0.1:4101:4101"]
+  examinations:
+    <<: *app
+    command: [node, --import, tsx, services/examinations/main.ts]
+    environment:
+      <<: *env
+      ROLE: api
+      PORT: "4102"
+      DATABASE_URL: postgres://examinations:examinations_local@postgres/examinations
+    ports: ["127.0.0.1:4102:4102"]
+  allocation:
+    <<: *app
+    command: [node, --import, tsx, services/examinations/main.ts]
+    environment:
+      <<: *env
+      ROLE: allocation
+      PORT: "4100"
+      DATABASE_URL: postgres://examinations:examinations_local@postgres/examinations
+  cards:
+    <<: *app
+    command: [node, --import, tsx, services/examinations/main.ts]
+    environment:
+      <<: *env
+      ROLE: cards
+      PORT: "4100"
+      DATABASE_URL: postgres://examinations:examinations_local@postgres/examinations
+    deploy: {replicas: 2}
+  results:
+    <<: *app
+    command: [node, --import, tsx, services/results/main.ts]
+    environment:
+      <<: *env
+      ROLE: api
+      PORT: "4103"
+      DATABASE_URL: postgres://results:results_local@postgres/results
+    ports: ["127.0.0.1:4103:4103"]
+  ingestion:
+    <<: *app
+    command: [node, --import, tsx, services/results/main.ts]
+    environment:
+      <<: *env
+      ROLE: ingestion
+      PORT: "4100"
+      DATABASE_URL: postgres://results:results_local@postgres/results
+  scoring:
+    <<: *app
+    command: [node, --import, tsx, services/results/main.ts]
+    environment:
+      <<: *env
+      ROLE: scoring
+      PORT: "4100"
+      DATABASE_URL: postgres://results:results_local@postgres/results
+  payment:
+    <<: *app
+    command: [node, --import, tsx, simulators/payment/main.ts]
+    environment:
+      <<: *env
+      ROLE: api
+      PORT: "4201"
+    ports: ["127.0.0.1:4201:4201"]
+    volumes: [keys:/keys:ro, payment:/data/payment]
+  scanning:
+    <<: *app
+    command: [node, --import, tsx, simulators/scanning/main.ts]
+    environment:
+      <<: *env
+      ROLE: api
+      PORT: "4202"
+    ports: ["127.0.0.1:4202:4202"]
+  sms:
+    <<: *app
+    volumes: [keys:/keys:ro, sms:/data]
+    command: [node, --import, tsx, simulators/vendors/main.ts]
+    environment:
+      <<: *env
+      ROLE: sms
+      PORT: "4203"
+    ports: ["127.0.0.1:4203:4203"]
+  whatsapp:
+    <<: *app
+    volumes: [keys:/keys:ro, whatsapp:/data]
+    command: [node, --import, tsx, simulators/vendors/main.ts]
+    environment:
+      <<: *env
+      ROLE: whatsapp
+      PORT: "4204"
+    ports: ["127.0.0.1:4204:4204"]
+  department:
+    <<: *app
+    volumes: [keys:/keys:ro, department:/data]
+    command: [node, --import, tsx, simulators/vendors/main.ts]
+    environment:
+      <<: *env
+      ROLE: department
+      PORT: "4205"
+    ports: ["127.0.0.1:4205:4205"]
+  web:
+    <<: *app
+    ports: ["127.0.0.1:5173:5173"]
+    command: [pnpm, exec, vite, apps/web, --host, 0.0.0.0]
+    environment: *env
+  demo:
+    <<: *app
+    restart: "on-failure:3"
+    depends_on: [applications, examinations, results, payment, scanning, scoring, allocation, ingestion, cards]
+    environment: *env
+    command: [node, --import, tsx, tests/demo.ts]
+  runner:
+    <<: *app
+    profiles: [tools]
+    command: [pnpm, test]
+    environment: *env
+volumes:
+  keys:
+  postgres:
+  broker:
+  storage:
+  payment:
+  sms:
+  whatsapp:
+  department:
