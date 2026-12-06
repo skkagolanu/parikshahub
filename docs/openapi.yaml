@@ -232,7 +232,16 @@ paths:
       security: [{bearer: []}]
       x-required-role: operator
       responses:
-        '200': {$ref: '#/components/responses/Count'}
+        '200':
+          description: Current projection and authoritative count once admissions close.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count, closedCount]
+                properties:
+                  count: {type: integer, minimum: 0}
+                  closedCount: {type: [integer, 'null'], minimum: 0}
         '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
@@ -242,7 +251,7 @@ paths:
     post:
       operationId: requestAllocation
       summary: Queue allocation or replay the frozen snapshot
-      description: The first request requires inventory and exactly the expected eligible roster size. A subsequent request must match the frozen roster size.
+      description: The first request requires inventory, closed admissions and an eligibility projection matching the final roster count. A subsequent request must match the frozen roster size.
       security: [{bearer: []}]
       x-required-role: operator
       requestBody:

@@ -64,4 +64,4 @@ flowchart LR
 
 ## AI use and checks
 
-Codex assisted with design, implementation, test fixtures, interface documentation and review. Verification uses TypeScript, Vite, live HTTP scenarios, fault injection and database or simulator evidence. The allocated roster, stored PDFs, scan hashes, marks and gateway debits are asserted independently of HTTP success status. A run from the public GitHub clone used empty volumes, then passed all five scenarios, the 15-test integration suite, the TypeScript check and the frontend build. A QR decoded from the demo PDF resolved to a valid card.
+Codex assisted with design, implementation, test fixtures, interface documentation and review. Verification uses TypeScript, Vite, live HTTP scenarios, fault injection and database or simulator evidence. The allocated roster, stored PDFs, scan hashes, marks and gateway debits are asserted independently of HTTP success status. A run from the public GitHub clone used empty volumes, then passed all five scenarios, the 16-test suite, the TypeScript check and the frontend build. A QR decoded from the demo PDF resolved to a valid card.
