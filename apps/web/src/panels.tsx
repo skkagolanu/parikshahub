@@ -96,7 +96,6 @@ function ApplicationForm({ busy, submit }: {
 
   return (
     <form onSubmit={handleSubmit} className="application-form">
-      <p className="muted">Enter your date of birth and rank three districts in order of preference.</p>
       <label className="field">
         Date of birth
         <input name="dob" type="date" required autoComplete="bday" />

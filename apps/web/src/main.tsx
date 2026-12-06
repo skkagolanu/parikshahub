@@ -38,11 +38,8 @@ function SignInForm({ onSignIn }: { onSignIn: (session: Session) => void }) {
 
   return (
     <main id="main-content" className="signin" tabIndex={-1}>
-      <div className="signin-intro">
-        <h1>Examination portal</h1>
-      </div>
       <form className="signin-form" aria-labelledby="signin-title" onSubmit={handleSubmit}>
-        <h2 id="signin-title">Sign in</h2>
+        <h1 id="signin-title">Sign in</h1>
         <label className="field">
           Account
           <select name="role" autoComplete="username" disabled={busy}>

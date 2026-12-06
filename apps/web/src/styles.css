@@ -96,15 +96,14 @@ button:disabled { opacity: 0.58; cursor: default; }
 }
 
 .signin {
-  width: min(100% - 3rem, 56rem);
+  width: min(100% - 3rem, 24rem);
   margin: clamp(2rem, 8vw, 7rem) auto;
   display: grid;
-  grid-template-columns: 1fr minmax(0, 24rem);
+  grid-template-columns: 1fr;
   align-items: center;
   gap: clamp(1.5rem, 6vw, 5rem);
 }
 
-.signin-intro p { margin-top: 1rem; color: var(--muted); max-width: 37ch; }
 .signin-form, .panel {
   min-width: 0;
   border: 1px solid var(--border);
@@ -114,7 +113,7 @@ button:disabled { opacity: 0.58; cursor: default; }
 }
 
 .signin-form { display: grid; gap: 1rem; padding: clamp(1.25rem, 4vw, 2rem); }
-.signin-form h2 { margin-bottom: 0.35rem; }
+.signin-form h1 { margin-bottom: 0.35rem; }
 .signin-form [role="alert"]:empty { display: none; }
 
 .workspace { padding-block: clamp(1.75rem, 5vw, 3.5rem); }
@@ -137,9 +136,6 @@ button:disabled { opacity: 0.58; cursor: default; }
 }
 
 .exam-picker .error { grid-column: 1 / -1; }
-.exam-context { overflow-wrap: anywhere; color: var(--muted); }
-.exam-context p { margin-block: 1.25rem 0.9rem; }
-.exam-context strong { color: var(--ink); }
 
 .workspace-layout {
   display: grid;
@@ -168,7 +164,7 @@ button:disabled { opacity: 0.58; cursor: default; }
 .panel-body { display: grid; gap: 0.85rem; padding: 1.25rem; }
 .panel-body [role="status"]:empty, .panel-body [role="alert"]:empty { display: none; }
 .panel-body > button, .application-form > button { justify-self: start; }
-.muted, dt { color: var(--muted); }
+dt { color: var(--muted); }
 
 .error, .notice { padding: 0.65rem 0.8rem; border-radius: 0.4rem; }
 .error { background: #fbeeed; color: #852822; }
@@ -216,7 +212,6 @@ tbody th { font-weight: 600; }
 @media (max-width: 42rem) {
   .shell, .signin { width: min(100% - 2rem, 30rem); }
   .signin, .panels { grid-template-columns: minmax(0, 1fr); }
-  .signin-intro p { margin-top: 0.65rem; }
   .panel-heading, .panel-body { padding: 0.85rem 1rem; }
 }
 
